@@ -431,7 +431,7 @@ and [Tilt](https://tilt.dev/) — see [dev/README.md](../dev/README.md).
 
 ```bash
 make k3d-cluster-up    # local k3d cluster
-make generate          # RBAC, provider spec, Helm chart sync
+make generate          # RBAC, provider spec, Helm chart sync, OpenEverest stamp
 make run               # run the provider locally against the cluster
 make test              # unit tests
 make helm-install      # install chart (+ seaweedfs-operator dependency)
@@ -440,7 +440,8 @@ make k3d-cluster-down
 ```
 
 `make help` lists every target. `make verify` fails when generated files are
-stale — run `make generate` and commit the result.
+stale or the chart is not stamped with the OpenEverest the provider is built
+against — run `make generate` and commit the result.
 
 The provider contract (`Validate` / `Sync` / `Status` / `Cleanup`), RBAC
 markers, watches, and code generation are documented once for all providers in
@@ -454,7 +455,7 @@ markers, watches, and code generation are documented once for all providers in
 | `internal/provider/` | `ProviderInterface` implementation, RBAC markers |
 | `internal/common/` | Provider and component name constants |
 | `definition/` | Provider identity, component types, versions, topologies |
-| `charts/provider-seaweedfs/` | Helm chart (`generated/` is produced by `make generate`) |
+| `charts/provider-seaweedfs/` | Helm chart (`generated/`, the `Chart.yaml` stamp, `templates/_openeverest_contract.tpl` and `templates/openeverest-compat-check.yaml` are produced by `make generate`) |
 | `config/rbac/role.yaml` | Generated `ClusterRole` — do not edit |
 | `examples/` | Example `Instance` resources |
 | `dev/` | k3d cluster config and Tilt setup |
