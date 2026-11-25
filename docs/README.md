@@ -490,5 +490,6 @@ kubectl logs -n everest-system deploy/provider-seaweedfs -f
 | Disk increase rejected | The StorageClass needs `allowVolumeExpansion: true`. Shrinking `storage.size` is rejected |
 | No `Provider` resource in the cluster | Is the chart installed? Check the provider deployment logs |
 | `Instance` ignored entirely | `spec.providerRef.name` must be `provider-seaweedfs` |
+| New provider pod running but never `Ready` | It waits until the installed OpenEverest supports this build: the Warning Event in `kubectl describe provider provider-seaweedfs` says why |
 | `Seaweed` resource created but no pods | Inspect the `Seaweed` custom resource status — the failure is upstream in the operator |
 | TLS (`internalTLS` or `issuer`) enabled but never Ready | Is [cert-manager](https://cert-manager.io) installed? Check Certificates / Secrets `<name>-server-tls` and `<name>-s3-https`. seaweedfs-operator checks for cert-manager CRDs once per process (`sync.Once`); if cert-manager was installed after the operator started, restart the operator |
