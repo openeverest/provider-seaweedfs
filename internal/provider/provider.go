@@ -44,12 +44,19 @@ import (
 	"github.com/openeverest/provider-seaweedfs/internal/common"
 )
 
-// Compile-time check that Provider implements the required interface.
-var _ controller.ProviderInterface = (*Provider)(nil)
+// Compile-time checks that Provider implements the required interfaces.
+var (
+	_ controller.ProviderInterface  = (*Provider)(nil)
+	_ controller.FieldIndexProvider = (*Provider)(nil)
+)
 
 // Provider implements controller.ProviderInterface for the provider-seaweedfs provider.
 type Provider struct {
 	controller.BaseProvider
+
+	// client lists the Instances that name a user-supplied S3 TLS Secret.
+	// Set before the reconciler starts; nil in unit tests that do not watch.
+	client client.Client
 }
 
 // New creates a new Provider instance.
@@ -99,10 +106,45 @@ func New() *Provider {
 			},
 		},
 	}
+	// A user-supplied S3 TLS Secret has an arbitrary name, so it is resolved
+	// through the certificateSecretName field index instead of its name.
+	p.WatchConfigs = append(p.WatchConfigs,
+		controller.WatchExternal(&corev1.Secret{},
+			handler.EnqueueRequestsFromMapFunc(p.s3CertificateSecretToInstance),
+			s3CertificateSecretChanged()))
 	// The runtime claims the classes the provider ships.
 	p.SetShippedBackupClasses(backupclasses.Shipped())
 	return p
 }
+
+// certificateSecretNameField indexes spec.parameters.tls.certificateSecretName
+// so a Secret event finds the Instances serving S3 over HTTPS with it.
+const certificateSecretNameField = ".spec.parameters.tls.certificateSecretName"
+
+// FieldIndexes indexes the user-supplied S3 TLS Secret of an Instance. Its
+// name is arbitrary, so the Secret watch cannot derive the Instance from the
+// name alone.
+func (p *Provider) FieldIndexes() []controller.FieldIndex {
+	return []controller.FieldIndex{{
+		Object:    &corev1alpha1.Instance{},
+		FieldPath: certificateSecretNameField,
+		Extractor: func(obj client.Object) []string {
+			in, ok := obj.(*corev1alpha1.Instance)
+			if !ok {
+				return nil
+			}
+			params, err := decodeTLSParameters(in)
+			if err != nil || s3CertificateSource(params) != sourceSecret || !s3TLSEnabled(params) {
+				return nil
+			}
+			return []string{params.CertificateSecretName}
+		},
+	}}
+}
+
+// SetClient gives the provider the client it lists Instances with when a
+// user-supplied S3 TLS Secret changes. Call it before the reconciler starts.
+func (p *Provider) SetClient(c client.Client) { p.client = c }
 
 // s3ServiceToInstance maps the operator-owned S3 Service to its Instance; the
 // Seaweed CR shares the Instance name.
