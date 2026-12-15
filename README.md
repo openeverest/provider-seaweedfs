@@ -258,7 +258,7 @@ The provider contract (`Validate` / `Sync` / `Status` / `Cleanup`), RBAC markers
 and code generation are documented once for all providers in
 [PROVIDER_DEVELOPMENT.md](https://github.com/openeverest/provider-sdk/blob/main/PROVIDER_DEVELOPMENT.md).
 
-Layout, test matrix, and CI: [Development](docs/README.md#development).
+Layout, test matrix, CI, and releasing: [Development](docs/README.md#development).
 
 ## Documentation
 

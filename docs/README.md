@@ -447,6 +447,21 @@ The provider contract (`Validate` / `Sync` / `Status` / `Cleanup`), RBAC
 markers, watches, and code generation are documented once for all providers in
 [PROVIDER_DEVELOPMENT.md](https://github.com/openeverest/provider-sdk/blob/main/PROVIDER_DEVELOPMENT.md).
 
+### Releasing
+
+The release version is committed before tagging, not stamped at release time:
+
+1. `make bump VERSION=X.Y.Z` sets `version` and `appVersion` in
+   `charts/provider-seaweedfs/Chart.yaml` and regenerates, which stamps the
+   release into the Provider spec and the BackupClasses the image embeds.
+2. Commit the result through a pull request and merge it.
+3. Tag `vX.Y.Z` on that commit. A pre-release (`vX.Y.Z-rc1`) needs its own
+   bump commit.
+
+On the tag, the image build and the release workflow run
+`go tool provider-sdk verify --release --version X.Y.Z` and fail when the
+tagged commit carries another release.
+
 ### Layout
 
 | Path | Purpose |
