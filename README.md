@@ -57,6 +57,12 @@ manages pods directly — all lifecycle work is delegated to the operator.
 | `0.2.x` (MVP) | `2.0.0-dev.x` | chart `0.1.48` (image `1.0.45`) | `1.30` – `1.34` |
 | `0.1.x` (MVP) | `2.0.0-dev.x` | chart `0.1.41` (image `1.0.38`) | `1.30` – `1.34` |
 
+Each chart also names the OpenEverest it is built for, in the
+`openeverest.io/contract-version` annotation of its `Chart.yaml`, which
+`make generate` writes. A Helm install on an OpenEverest that does not serve
+that version fails, and a build applied any other way waits, unready, until
+OpenEverest serves it; see [Installation](#installation).
+
 The chart dependency installs `chrislusf/seaweedfs-operator:1.0.50`. The provider binary
 compiles against the Go module pin in [go.mod](go.mod)
 (`v0.0.0-20261215053838-acce2c023cbe`, chart tag `seaweedfs-operator-0.2.3`).
@@ -127,6 +133,30 @@ helm install provider-seaweedfs charts/provider-seaweedfs \
   --namespace everest-system \
   --create-namespace
 ```
+
+With Helm or Flux, the install fails, before anything is applied, when the
+OpenEverest in the cluster does not serve the OpenEverest the chart is built
+for, and the error names the OpenEverest it needs. Argo CD, and any tool that
+applies pre-rendered manifests, renders the chart without reading the cluster,
+so that check passes there. Whichever tool applies it, a new build of the
+provider that the installed OpenEverest does not support stays running but
+unready until OpenEverest does, with a Warning Event on the `Provider` that says
+why (see [Troubleshooting](docs/README.md#troubleshooting)). Under the default `RollingUpdate`
+strategy, the previous build, if any, keeps serving meanwhile.
+
+To install anyway, set `compatibility.acknowledge.coreVersion` to the
+OpenEverest version the cluster runs, which the error also names. The chart
+writes it on the `Provider`, its `BackupClass` and the presets as
+`openeverest.io/compatibility-acknowledged`, and the provider reads it on its
+`Provider` at startup, so it lets a held build start too. It holds on that
+release and on later ones that keep its contract, such as its patch releases,
+and expires with the first OpenEverest release that changes the contract, which
+is checked again.
+
+The chart sets no annotation for any tool itself: `openeverest.annotations` adds
+annotations to the `Provider`, its `BackupClass` and the presets, such as
+`argocd.argoproj.io/sync-wave: "-1"` to have Argo CD apply them before the
+provider's `Deployment` and the bundled operator.
 
 Upgrade and uninstall:
 
@@ -211,7 +241,7 @@ local k3d setup, running against a cluster you already have, and every `dev/.env
 
 ```bash
 make k3d-cluster-up    # local k3d cluster
-make generate          # RBAC, provider spec, Helm chart sync
+make generate          # RBAC, provider spec, Helm chart sync, OpenEverest stamp
 make run               # run the provider locally against the cluster
 make test              # unit tests
 make helm-install      # install chart (+ seaweedfs-operator dependency)
@@ -220,14 +250,15 @@ make dev-up            # k3d + Tilt (live-reload provider + OpenEverest)
 make k3d-cluster-down
 ```
 
-`make help` lists every target. `make verify` fails when generated files are stale — run
+`make help` lists every target. `make verify` fails when generated files are stale or the
+chart is not stamped with the OpenEverest the provider is built against — run
 `make generate` and commit the result.
 
 The provider contract (`Validate` / `Sync` / `Status` / `Cleanup`), RBAC markers, watches,
 and code generation are documented once for all providers in
 [PROVIDER_DEVELOPMENT.md](https://github.com/openeverest/provider-sdk/blob/main/PROVIDER_DEVELOPMENT.md).
 
-Layout, test matrix, and CI: [Development](docs/README.md#development).
+Layout, test matrix, CI, and releasing: [Development](docs/README.md#development).
 
 ## Documentation
 

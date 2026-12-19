@@ -431,7 +431,7 @@ and [Tilt](https://tilt.dev/) — see [dev/README.md](../dev/README.md).
 
 ```bash
 make k3d-cluster-up    # local k3d cluster
-make generate          # RBAC, provider spec, Helm chart sync
+make generate          # RBAC, provider spec, Helm chart sync, OpenEverest stamp
 make run               # run the provider locally against the cluster
 make test              # unit tests
 make helm-install      # install chart (+ seaweedfs-operator dependency)
@@ -440,11 +440,27 @@ make k3d-cluster-down
 ```
 
 `make help` lists every target. `make verify` fails when generated files are
-stale — run `make generate` and commit the result.
+stale or the chart is not stamped with the OpenEverest the provider is built
+against — run `make generate` and commit the result.
 
 The provider contract (`Validate` / `Sync` / `Status` / `Cleanup`), RBAC
 markers, watches, and code generation are documented once for all providers in
 [PROVIDER_DEVELOPMENT.md](https://github.com/openeverest/provider-sdk/blob/main/PROVIDER_DEVELOPMENT.md).
+
+### Releasing
+
+The release version is committed before tagging, not stamped at release time:
+
+1. `make bump VERSION=X.Y.Z` sets `version` and `appVersion` in
+   `charts/provider-seaweedfs/Chart.yaml` and regenerates, which stamps the
+   release into the Provider spec and the BackupClasses the image embeds.
+2. Commit the result through a pull request and merge it.
+3. Tag `vX.Y.Z` on that commit. A pre-release (`vX.Y.Z-rc1`) needs its own
+   bump commit.
+
+On the tag, the image build and the release workflow run
+`go tool provider-sdk verify --release --version X.Y.Z` and fail when the
+tagged commit carries another release.
 
 ### Layout
 
@@ -454,7 +470,7 @@ markers, watches, and code generation are documented once for all providers in
 | `internal/provider/` | `ProviderInterface` implementation, RBAC markers |
 | `internal/common/` | Provider and component name constants |
 | `definition/` | Provider identity, component types, versions, topologies |
-| `charts/provider-seaweedfs/` | Helm chart (`generated/` is produced by `make generate`) |
+| `charts/provider-seaweedfs/` | Helm chart (`generated/`, the `Chart.yaml` stamp, `templates/_openeverest_contract.tpl` and `templates/openeverest-compat-check.yaml` are produced by `make generate`) |
 | `config/rbac/role.yaml` | Generated `ClusterRole` — do not edit |
 | `examples/` | Example `Instance` resources |
 | `dev/` | k3d cluster config and Tilt setup |
@@ -490,5 +506,6 @@ kubectl logs -n everest-system deploy/provider-seaweedfs -f
 | Disk increase rejected | The StorageClass needs `allowVolumeExpansion: true`. Shrinking `storage.size` is rejected |
 | No `Provider` resource in the cluster | Is the chart installed? Check the provider deployment logs |
 | `Instance` ignored entirely | `spec.providerRef.name` must be `provider-seaweedfs` |
+| New provider pod running but never `Ready` | It waits until the installed OpenEverest supports this build: the Warning Event in `kubectl describe provider provider-seaweedfs` says why |
 | `Seaweed` resource created but no pods | Inspect the `Seaweed` custom resource status — the failure is upstream in the operator |
 | TLS (`internalTLS` or `issuer`) enabled but never Ready | Is [cert-manager](https://cert-manager.io) installed? Check Certificates / Secrets `<name>-server-tls` and `<name>-s3-https`. seaweedfs-operator checks for cert-manager CRDs once per process (`sync.Once`); if cert-manager was installed after the operator started, restart the operator |
