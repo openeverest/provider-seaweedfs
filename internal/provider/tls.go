@@ -20,8 +20,12 @@ import (
 	"strings"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/equality"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/event"
+	"sigs.k8s.io/controller-runtime/pkg/log"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
@@ -81,6 +85,47 @@ func tlsSecretToInstance(_ context.Context, obj client.Object) []reconcile.Reque
 
 func isTLSSecretName(name string) bool {
 	return strings.HasSuffix(name, tlsServerSecretSuffix) || strings.HasSuffix(name, s3HTTPSSecretSuffix)
+}
+
+// s3CertificateSecretChanged passes the events a user-supplied S3 TLS Secret
+// needs: creation and deletion, and updates of its data. The Instance only
+// reads tls.crt and tls.key from the Secret, so metadata-only changes need no
+// reconcile.
+func s3CertificateSecretChanged() predicate.Funcs {
+	return predicate.Funcs{
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			oldSecret, okOld := e.ObjectOld.(*corev1.Secret)
+			newSecret, okNew := e.ObjectNew.(*corev1.Secret)
+			return okOld && okNew && !equality.Semantic.DeepEqual(oldSecret.Data, newSecret.Data)
+		},
+	}
+}
+
+// s3CertificateSecretToInstance maps a user-supplied S3 TLS Secret to the
+// Instances whose spec.parameters.tls.certificateSecretName names it. The
+// name is arbitrary, so it is resolved through the field index rather than
+// parsed from the name.
+func (p *Provider) s3CertificateSecretToInstance(ctx context.Context, obj client.Object) []reconcile.Request {
+	if p.client == nil {
+		return nil
+	}
+	list := &corev1alpha1.InstanceList{}
+	if err := p.client.List(ctx, list,
+		client.InNamespace(obj.GetNamespace()),
+		client.MatchingFields{certificateSecretNameField: obj.GetName()},
+	); err != nil {
+		log.FromContext(ctx).Error(err, "Listing instances to enqueue failed")
+		return nil
+	}
+	var reqs []reconcile.Request
+	for i := range list.Items {
+		in := &list.Items[i]
+		if in.Spec.ProviderRef.Name != p.ProviderName {
+			continue
+		}
+		reqs = append(reqs, reconcile.Request{NamespacedName: client.ObjectKeyFromObject(in)})
+	}
+	return reqs
 }
 
 // tlsParameters returns spec.parameters.tls of the reconciled Instance.

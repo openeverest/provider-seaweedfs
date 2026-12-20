@@ -51,6 +51,10 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Secret watch mappers run outside a reconcile, so give the provider the
+	// client they list Instances with.
+	p.SetClient(r.GetManager().GetClient())
+
 	if err := r.Start(ctx); err != nil {
 		l.Error(err, "unable to start reconciler")
 		os.Exit(1)

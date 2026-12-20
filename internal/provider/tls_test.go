@@ -24,6 +24,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
@@ -31,6 +33,7 @@ import (
 
 	"github.com/openeverest/provider-seaweedfs/definition"
 	"github.com/openeverest/provider-seaweedfs/definition/topologies/standalone"
+	"github.com/openeverest/provider-seaweedfs/internal/common"
 )
 
 func TestBuildTLSSpec(t *testing.T) {
@@ -177,6 +180,77 @@ func TestTLSSecretToInstance(t *testing.T) {
 			assert.Equal(t, tt.expect, tlsSecretToInstance(context.Background(), tt.secret))
 		})
 	}
+}
+
+func TestFieldIndexes(t *testing.T) {
+	indexes := New().FieldIndexes()
+	require.Len(t, indexes, 1)
+	index := indexes[0]
+	assert.Equal(t, &corev1alpha1.Instance{}, index.Object)
+	assert.Equal(t, certificateSecretNameField, index.FieldPath)
+
+	assert.Equal(t, []string{"my-s3-tls"},
+		index.Extractor(instanceWithParams(`{"tls":{"certificateSecretName":"my-s3-tls"}}`)))
+	assert.Nil(t, index.Extractor(instanceWithParams(`{"tls":{"mode":"disabled","certificateSecretName":"my-s3-tls"}}`)),
+		"TLS disabled")
+	assert.Nil(t, index.Extractor(instanceWithParams(`{"tls":{"issuer":{"name":"ca"}}}`)))
+	assert.Nil(t, index.Extractor(instanceWithParams(`not-json`)))
+	assert.Nil(t, index.Extractor(&corev1.Secret{}), "the index only reads Instances")
+}
+
+func TestS3CertificateSecretToInstance(t *testing.T) {
+	instance := func(name, namespace, provider, secret string) *corev1alpha1.Instance {
+		in := &corev1alpha1.Instance{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace}}
+		in.Spec.ProviderRef.Name = provider
+		if secret != "" {
+			in.Spec.Parameters = &runtime.RawExtension{
+				Raw: []byte(`{"tls":{"certificateSecretName":"` + secret + `"}}`),
+			}
+		}
+		return in
+	}
+
+	p := New()
+	scheme := runtime.NewScheme()
+	require.NoError(t, corev1alpha1.AddToScheme(scheme))
+	p.SetClient(fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithIndex(&corev1alpha1.Instance{}, certificateSecretNameField, p.FieldIndexes()[0].Extractor).
+		WithObjects(
+			instance("sw", "ns", common.ProviderName, "my-s3-tls"),
+			instance("other-provider", "ns", "other", "my-s3-tls"),
+			instance("elsewhere", "other-ns", common.ProviderName, "my-s3-tls"),
+			instance("unrelated", "ns", common.ProviderName, "another-tls"),
+			instance("managed", "ns", common.ProviderName, ""),
+		).
+		Build())
+
+	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: "my-s3-tls", Namespace: "ns"}}
+	assert.Equal(t, []reconcile.Request{{
+		NamespacedName: types.NamespacedName{Namespace: "ns", Name: "sw"},
+	}}, p.s3CertificateSecretToInstance(context.Background(), secret))
+
+	assert.Nil(t, New().s3CertificateSecretToInstance(context.Background(), secret),
+		"without a client there is nothing to list")
+}
+
+func TestS3CertificateSecretChanged(t *testing.T) {
+	secret := func(data map[string][]byte) *corev1.Secret {
+		return &corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{Name: "my-s3-tls", Namespace: "ns"},
+			Data:       data,
+		}
+	}
+	p := s3CertificateSecretChanged()
+
+	assert.True(t, p.Create(event.CreateEvent{Object: secret(nil)}), "creation")
+	assert.True(t, p.Delete(event.DeleteEvent{Object: secret(nil)}), "deletion")
+	assert.False(t, p.Update(event.UpdateEvent{ObjectOld: secret(nil), ObjectNew: secret(nil)}),
+		"metadata-only update")
+	assert.True(t, p.Update(event.UpdateEvent{
+		ObjectOld: secret(nil),
+		ObjectNew: secret(map[string][]byte{corev1.TLSCertKey: []byte("cert")}),
+	}), "certificate written")
 }
 
 func TestTLSEnabledOnSeaweed(t *testing.T) {
