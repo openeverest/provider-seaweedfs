@@ -6,6 +6,6 @@ spec:
   components:
     s3:
       service:
-        serviceType: LoadBalancer
+        type: LoadBalancer
         annotations:
           test-annotation: test-value

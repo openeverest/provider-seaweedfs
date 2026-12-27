@@ -6,5 +6,5 @@ spec:
   components:
     s3:
       service:
-        serviceType: NodePort
+        type: NodePort
         annotations: null

@@ -6,7 +6,7 @@
 #   backupStorageClasses: the BackupStorageClasses this class can write to,
 #     with the authentication modes, parameters and TLS options it supports.
 #     `provider-sdk generate` stamps providerManaged.providerRef and the release.
-#   providerManaged.supportsPITR: advertise PITR capability to Restore validation.
+#   providerManaged.pitr: advertise PITR capability (Supported or None) to Restore validation.
 #   providerManaged.limits: caps the runtime enforces against Instance.spec.backup.
 #     maxStorages, maxPITREnabledStorages, maxSchedulesPerStorage — unset means unlimited.
 #   providerManaged.pitrParametersSchema.openAPIV3Schema: Go type name (in this
@@ -42,7 +42,7 @@ backupStorageClasses:
       insecureSkipVerify: None
 
 providerManaged:
-  supportsPITR: false
+  pitr: None
   limits:
     # Filer metadata snapshots are not PITR; reject any storage with pitr.enabled.
     maxPITREnabledStorages: 0

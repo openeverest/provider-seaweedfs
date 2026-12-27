@@ -13,7 +13,7 @@ IMG ?= ghcr.io/openeverest/provider-seaweedfs-dev:latest
 # CI builds the OpenEverest controller from it. Override it (e.g.
 # OPENEVEREST_REF=main) to build against another core ref.
 OPENEVEREST_REF ?= $(shell sed -n 's/.*"Hash":"\([0-9a-f]*\)".*/\1/p' \
-	"$$(go mod download -json github.com/openeverest/openeverest/v2 | sed -n 's/.*"Info": "\(.*\)",/\1/p')")
+	"$$(go mod download -json github.com/openeverest/openeverest/api/v2 | sed -n 's/.*"Info": "\(.*\)",/\1/p')")
 
 # Local checkout of openeverest/openeverest (at OPENEVEREST_REF) used to build
 # and deploy the OpenEverest controller for integration tests.
@@ -253,8 +253,8 @@ openeverest-checkout: ## Check out openeverest/openeverest at OPENEVEREST_REF in
 
 .PHONY: install-crds
 install-crds: ## Install OpenEverest CRDs into the cluster (the Seaweed CRD ships with the chart).
-	go mod download github.com/openeverest/openeverest/v2
-	kubectl apply --server-side --force-conflicts -f "$$(go list -m -f '{{.Dir}}' github.com/openeverest/openeverest/v2)/config/crd/bases"
+	go mod download github.com/openeverest/openeverest/api/v2
+	kubectl apply --server-side --force-conflicts -f "$$(go list -m -f '{{.Dir}}' github.com/openeverest/openeverest/api/v2)/crds"
 
 # The operator is scaled to 0 so tests drive Seaweed status by hand; its webhook
 # would then have no endpoints and reject every Seaweed write, so it is disabled.

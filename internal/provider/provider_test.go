@@ -32,11 +32,11 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	commonv1alpha1 "github.com/openeverest/openeverest/v2/api/common/v1alpha1"
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/contract"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller/validationtest"
+	commonv1alpha1 "github.com/openeverest/openeverest/api/v2/common/v1alpha1"
+	"github.com/openeverest/openeverest/api/v2/contract"
+	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller/validationtest"
 
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
@@ -116,7 +116,7 @@ func TestValidateMaster(t *testing.T) {
 			name: "rejects non-default service",
 			comp: corev1alpha1.ComponentSpec{
 				Replicas: pointer.ToInt32(1),
-				Service:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeNodePort},
+				Service:  &corev1alpha1.Service{Type: corev1.ServiceTypeNodePort},
 			},
 			present:   true,
 			expectErr: "service exposure is not supported",
@@ -176,7 +176,7 @@ func TestValidateVolume(t *testing.T) {
 			comp: corev1alpha1.ComponentSpec{
 				Replicas: pointer.ToInt32(1),
 				Storage:  &corev1alpha1.Storage{Size: resource.MustParse("10Gi")},
-				Service:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeLoadBalancer},
+				Service:  &corev1alpha1.Service{Type: corev1.ServiceTypeLoadBalancer},
 			},
 			present:   true,
 			expectErr: "service exposure is not supported",
@@ -206,54 +206,38 @@ func TestValidateService(t *testing.T) {
 		{name: "empty service", svc: &corev1alpha1.Service{}},
 		{
 			name: "ClusterIP",
-			svc:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeClusterIP},
+			svc:  &corev1alpha1.Service{Type: corev1.ServiceTypeClusterIP},
 		},
 		{
 			name: "NodePort",
-			svc:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeNodePort},
+			svc:  &corev1alpha1.Service{Type: corev1.ServiceTypeNodePort},
 		},
 		{
 			name: "LoadBalancer",
-			svc:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeLoadBalancer},
-		},
-		{
-			name: "LoadBalancer with empty loadBalancerService",
-			svc: &corev1alpha1.Service{
-				ServiceType:         corev1.ServiceTypeLoadBalancer,
-				LoadBalancerService: &corev1alpha1.LoadBalancerService{},
-			},
-		},
-		{
-			name: "loadBalancerService with empty serviceType",
-			svc: &corev1alpha1.Service{
-				LoadBalancerService: &corev1alpha1.LoadBalancerService{},
-			},
-			expectErr: "loadBalancerService is only valid with serviceType LoadBalancer",
+			svc:  &corev1alpha1.Service{Type: corev1.ServiceTypeLoadBalancer},
 		},
 		{
 			name: "ExternalName unsupported",
 			svc: &corev1alpha1.Service{
-				ServiceType: corev1.ServiceTypeExternalName,
+				Type: corev1.ServiceTypeExternalName,
 			},
-			expectErr: "unsupported serviceType",
+			expectErr: "unsupported service type",
 		},
 		{
-			name: "loadBalancerService without LoadBalancer type",
+			name: "loadBalancerSourceRanges without LoadBalancer type",
 			svc: &corev1alpha1.Service{
-				ServiceType:         corev1.ServiceTypeClusterIP,
-				LoadBalancerService: &corev1alpha1.LoadBalancerService{},
+				Type:                     corev1.ServiceTypeClusterIP,
+				LoadBalancerSourceRanges: corev1alpha1.SourceRanges{"10.0.0.0/8"},
 			},
-			expectErr: "loadBalancerService is only valid with serviceType LoadBalancer",
+			expectErr: "loadBalancerSourceRanges is not supported",
 		},
 		{
-			name: "sourceRanges unsupported",
+			name: "loadBalancerSourceRanges unsupported",
 			svc: &corev1alpha1.Service{
-				ServiceType: corev1.ServiceTypeLoadBalancer,
-				LoadBalancerService: &corev1alpha1.LoadBalancerService{
-					SourceRanges: corev1alpha1.SourceRanges{"10.0.0.0/8"},
-				},
+				Type:                     corev1.ServiceTypeLoadBalancer,
+				LoadBalancerSourceRanges: corev1alpha1.SourceRanges{"10.0.0.0/8"},
 			},
-			expectErr: "sourceRanges is not supported",
+			expectErr: "loadBalancerSourceRanges is not supported",
 		},
 	}
 
@@ -277,12 +261,12 @@ func TestBuildServiceSpec(t *testing.T) {
 
 	t.Run("default ClusterIP leaves operator defaults", func(t *testing.T) {
 		assert.Nil(t, buildServiceSpec(&corev1alpha1.Service{}))
-		assert.Nil(t, buildServiceSpec(&corev1alpha1.Service{ServiceType: corev1.ServiceTypeClusterIP}))
+		assert.Nil(t, buildServiceSpec(&corev1alpha1.Service{Type: corev1.ServiceTypeClusterIP}))
 	})
 
 	t.Run("ClusterIP with annotations is applied", func(t *testing.T) {
 		spec := buildServiceSpec(&corev1alpha1.Service{
-			ServiceType: corev1.ServiceTypeClusterIP,
+			Type:        corev1.ServiceTypeClusterIP,
 			Annotations: map[string]string{"example.com/owner": "team-a"},
 		})
 		require.NotNil(t, spec)
@@ -291,7 +275,7 @@ func TestBuildServiceSpec(t *testing.T) {
 	})
 
 	t.Run("NodePort", func(t *testing.T) {
-		spec := buildServiceSpec(&corev1alpha1.Service{ServiceType: corev1.ServiceTypeNodePort})
+		spec := buildServiceSpec(&corev1alpha1.Service{Type: corev1.ServiceTypeNodePort})
 		require.NotNil(t, spec)
 		assert.Equal(t, corev1.ServiceTypeNodePort, spec.Type)
 		assert.Nil(t, spec.Annotations)
@@ -299,7 +283,7 @@ func TestBuildServiceSpec(t *testing.T) {
 
 	t.Run("LoadBalancer with annotations", func(t *testing.T) {
 		spec := buildServiceSpec(&corev1alpha1.Service{
-			ServiceType: corev1.ServiceTypeLoadBalancer,
+			Type:        corev1.ServiceTypeLoadBalancer,
 			Annotations: map[string]string{"service.beta.kubernetes.io/aws-load-balancer-type": "nlb"},
 		})
 		require.NotNil(t, spec)
@@ -307,11 +291,8 @@ func TestBuildServiceSpec(t *testing.T) {
 		require.Equal(t, map[string]string{"service.beta.kubernetes.io/aws-load-balancer-type": "nlb"}, spec.Annotations)
 	})
 
-	t.Run("LoadBalancer with empty loadBalancerService still sets Type", func(t *testing.T) {
-		spec := buildServiceSpec(&corev1alpha1.Service{
-			ServiceType:         corev1.ServiceTypeLoadBalancer,
-			LoadBalancerService: &corev1alpha1.LoadBalancerService{},
-		})
+	t.Run("LoadBalancer without annotations still sets Type", func(t *testing.T) {
+		spec := buildServiceSpec(&corev1alpha1.Service{Type: corev1.ServiceTypeLoadBalancer})
 		require.NotNil(t, spec)
 		assert.Equal(t, corev1.ServiceTypeLoadBalancer, spec.Type)
 	})
@@ -462,7 +443,7 @@ func TestValidateFiler(t *testing.T) {
 			comp: corev1alpha1.ComponentSpec{
 				Replicas: pointer.ToInt32(1),
 				Storage:  &corev1alpha1.Storage{Size: resource.MustParse("1Gi")},
-				Service:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeNodePort},
+				Service:  &corev1alpha1.Service{Type: corev1.ServiceTypeNodePort},
 			},
 			present:   true,
 			expectErr: "service exposure is not supported",
@@ -563,7 +544,7 @@ func TestBuildS3Spec(t *testing.T) {
 	t.Run("service type from component", func(t *testing.T) {
 		spec := buildS3Spec(corev1alpha1.ComponentSpec{
 			Replicas: pointer.ToInt32(1),
-			Service:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeLoadBalancer},
+			Service:  &corev1alpha1.Service{Type: corev1.ServiceTypeLoadBalancer},
 		}, components.S3CustomSpec{}, "", definition.TLSModePrefer)
 		require.NotNil(t, spec.Service)
 		assert.Equal(t, corev1.ServiceTypeLoadBalancer, spec.Service.Type)
@@ -856,7 +837,7 @@ func TestValidate(t *testing.T) {
 			components: func() map[string]corev1alpha1.ComponentSpec {
 				c := validComponents()
 				master := c[common.ComponentMaster]
-				master.Service = &corev1alpha1.Service{ServiceType: corev1.ServiceTypeNodePort}
+				master.Service = &corev1alpha1.Service{Type: corev1.ServiceTypeNodePort}
 				c[common.ComponentMaster] = master
 				return c
 			}(),
@@ -867,7 +848,7 @@ func TestValidate(t *testing.T) {
 			components: func() map[string]corev1alpha1.ComponentSpec {
 				c := validComponents()
 				s3 := c[common.ComponentS3]
-				s3.Service = &corev1alpha1.Service{ServiceType: corev1.ServiceTypeNodePort}
+				s3.Service = &corev1alpha1.Service{Type: corev1.ServiceTypeNodePort}
 				c[common.ComponentS3] = s3
 				return c
 			}(),
@@ -1524,7 +1505,7 @@ func TestSync(t *testing.T) {
 
 	t.Run("server-side apply drops fields the provider stops setting", func(t *testing.T) {
 		instance := newSyncInstance(withS3Service(&corev1alpha1.Service{
-			ServiceType: corev1.ServiceTypeLoadBalancer,
+			Type:        corev1.ServiceTypeLoadBalancer,
 			Annotations: map[string]string{"service.beta.kubernetes.io/aws-load-balancer-type": "nlb"},
 		}))
 		cl := newSyncClient(t, instance)

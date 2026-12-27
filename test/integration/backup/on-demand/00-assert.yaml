@@ -32,4 +32,4 @@ spec:
   providerManaged:
     providerRef:
       name: seaweedfs
-    supportsPITR: false
+    pitr: None

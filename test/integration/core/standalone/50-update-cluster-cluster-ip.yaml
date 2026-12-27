@@ -6,4 +6,4 @@ spec:
   components:
     s3:
       service:
-        serviceType: ClusterIP
+        type: ClusterIP

@@ -104,7 +104,7 @@ spec:
       type: seaweedfs
       replicas: 1
       service:
-        serviceType: NodePort
+        type: NodePort
     volume:
       type: seaweedfs
       replicas: 1
@@ -144,10 +144,9 @@ spec:
       type: seaweedfs
       replicas: 1
       service:
-        serviceType: LoadBalancer
-        loadBalancerService:
-          sourceRanges:
-            - 10.0.0.0/8
+        type: LoadBalancer
+        loadBalancerSourceRanges:
+          - 10.0.0.0/8
 ---
 apiVersion: core.openeverest.io/v1alpha1
 kind: Instance

@@ -637,7 +637,7 @@ spec:
                     value: NodePort
                   - label: LoadBalancer
                     value: LoadBalancer
-              path: spec.components.s3.service.serviceType
+              path: spec.components.s3.service.type
               uiType: select
               validation:
                 required: false

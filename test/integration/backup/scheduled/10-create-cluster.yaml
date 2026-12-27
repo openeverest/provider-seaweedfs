@@ -19,7 +19,7 @@ spec:
             enabled: true
             cron: "0 2 * * *"
             retention:
-              type: count
+              type: Count
               count: 7
           - name: paused
             enabled: false

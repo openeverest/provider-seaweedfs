@@ -4,34 +4,29 @@ import (
 	"fmt"
 	"maps"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
+	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 	corev1 "k8s.io/api/core/v1"
 )
 
-// OpenEverest exposes ServiceType, Annotations, and LoadBalancerService.SourceRanges.
-// Only S3 supports service exposure today. SourceRanges has no operator field, so it is rejected.
+// OpenEverest exposes Type, Annotations, and LoadBalancerSourceRanges.
+// Only S3 supports service exposure today. LoadBalancerSourceRanges has no operator field, so it is rejected.
 func validateService(component string, svc *corev1alpha1.Service) error {
 	if svc == nil {
 		return nil
 	}
 
-	switch svc.ServiceType {
+	switch svc.Type {
 	case "", corev1.ServiceTypeClusterIP, corev1.ServiceTypeNodePort, corev1.ServiceTypeLoadBalancer:
 		// ok - operator CRD type is an unvalidated string; we restrict here
 	default:
 		// ExternalName would be passed through by the operator with no ExternalName
 		// hostname field, producing an invalid Service.
-		return fmt.Errorf("%q component: unsupported serviceType %q (must be ClusterIP, NodePort, or LoadBalancer)", component, svc.ServiceType)
+		return fmt.Errorf("%q component: unsupported service type %q (must be ClusterIP, NodePort, or LoadBalancer)", component, svc.Type)
 	}
 
-	if svc.LoadBalancerService != nil {
-		if svc.ServiceType != corev1.ServiceTypeLoadBalancer {
-			return fmt.Errorf("%q component: loadBalancerService is only valid with serviceType LoadBalancer", component)
-		}
-		if len(svc.LoadBalancerService.SourceRanges) > 0 {
-			return fmt.Errorf("%q component: loadBalancerService.sourceRanges is not supported", component)
-		}
+	if len(svc.LoadBalancerSourceRanges) > 0 {
+		return fmt.Errorf("%q component: loadBalancerSourceRanges is not supported", component)
 	}
 
 	return nil
@@ -48,15 +43,15 @@ func validateNoService(component string, comp corev1alpha1.ComponentSpec) error 
 }
 
 // isDefaultInClusterService is true when the Instance service is unset or is
-// the no-op ClusterIP default (no annotations, no loadBalancerService).
+// the no-op ClusterIP default (no annotations, no loadBalancerSourceRanges).
 func isDefaultInClusterService(svc *corev1alpha1.Service) bool {
 	if svc == nil {
 		return true
 	}
-	if len(svc.Annotations) > 0 || svc.LoadBalancerService != nil {
+	if len(svc.Annotations) > 0 || len(svc.LoadBalancerSourceRanges) > 0 {
 		return false
 	}
-	return svc.ServiceType == "" || svc.ServiceType == corev1.ServiceTypeClusterIP
+	return svc.Type == "" || svc.Type == corev1.ServiceTypeClusterIP
 }
 
 // buildServiceSpec maps OpenEverest ComponentSpec.Service onto the operator
@@ -74,8 +69,8 @@ func buildServiceSpec(svc *corev1alpha1.Service) *seaweedv1.ServiceSpec {
 	}
 
 	serviceType := corev1.ServiceTypeClusterIP
-	if svc != nil && svc.ServiceType != "" {
-		serviceType = svc.ServiceType
+	if svc != nil && svc.Type != "" {
+		serviceType = svc.Type
 	}
 	spec := &seaweedv1.ServiceSpec{
 		Type: serviceType,
