@@ -400,7 +400,7 @@ the scraped ones.
 - **Presets:** the chart ships the `ClusterInstancePreset` `seaweedfs-standalone` (3 masters, 2 volume servers with 10Gi, 2 filers with 1Gi, 1 S3 gateway, the UI defaults). Change or disable it with the `presets` value; `provider.shortName` prefixes its name.
 - **Instance parameters:** per-component and per-topology schemas under
   [definition/](../definition/), published on the `Provider` resource
-  (`kubectl get provider provider-seaweedfs -o yaml`). The provider's admission
+  (`kubectl get provider seaweedfs -o yaml`). The provider's admission
   webhook, the API server and the UI validate user input against these schemas.
 
 Sync writes replica counts, CPU and memory resources, volume/filer/master
@@ -505,7 +505,7 @@ kubectl logs -n everest-system deploy/provider-seaweedfs -f
 | `Instance` stays `StorageResizing` after a disk increase | `kubectl get pvc -o wide` for `Resizing`. Image `1.0.40` patches the PVC request and leaves the StatefulSet claim template unchanged. `FileSystemResizePending` does not keep the Instance in `StorageResizing`. When the CSI driver only expands offline, restart the pod that mounts the PVC so the kubelet grows the filesystem. An older image only emits Warning event `VolumeClaimTemplatesMismatch` and does not grow the PVC. Deleting the StatefulSet does not resize claims that already exist. Patch each PVC yourself when `allowVolumeExpansion` is true: `kubectl patch pvc <name> --type=merge -p '{"spec":{"resources":{"requests":{"storage":"<size>"}}}}'`. Names are `mount<N>-<instance>-volume-<ordinal>`, `<instance>-filer-<instance>-filer-<ordinal>`, and `<instance>-master-<instance>-master-<ordinal>` |
 | Disk increase rejected | The StorageClass needs `allowVolumeExpansion: true`. Shrinking `storage.size` is rejected |
 | No `Provider` resource in the cluster | Is the chart installed? Check the provider deployment logs |
-| `Instance` ignored entirely | `spec.providerRef.name` must be `provider-seaweedfs` |
-| New provider pod running but never `Ready` | It waits until the installed OpenEverest supports this build: the Warning Event in `kubectl describe provider provider-seaweedfs` says why |
+| `Instance` ignored entirely | `spec.providerRef.name` must be `seaweedfs` |
+| New provider pod running but never `Ready` | It waits until the installed OpenEverest supports this build: the Warning Event in `kubectl describe provider seaweedfs` says why |
 | `Seaweed` resource created but no pods | Inspect the `Seaweed` custom resource status — the failure is upstream in the operator |
 | TLS (`internalTLS` or `issuer`) enabled but never Ready | Is [cert-manager](https://cert-manager.io) installed? Check Certificates / Secrets `<name>-server-tls` and `<name>-s3-https`. seaweedfs-operator checks for cert-manager CRDs once per process (`sync.Once`); if cert-manager was installed after the operator started, restart the operator |

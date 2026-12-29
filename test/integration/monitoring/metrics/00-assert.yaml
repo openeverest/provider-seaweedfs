@@ -18,4 +18,4 @@ spec:
 apiVersion: core.openeverest.io/v1alpha1
 kind: Provider
 metadata:
-  name: provider-seaweedfs
+  name: seaweedfs

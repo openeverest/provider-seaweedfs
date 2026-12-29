@@ -4,7 +4,7 @@ metadata:
   name: metrics-seaweedfs
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   topology:
     type: standalone
     parameters:

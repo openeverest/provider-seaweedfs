@@ -99,7 +99,7 @@ affinity: {}
 
 provider:
   # -- The name to register for the Provider custom resource
-  name: provider-seaweedfs
+  name: seaweedfs
   # -- Prefix of the ClusterInstancePresets the chart ships
   shortName: seaweedfs
 

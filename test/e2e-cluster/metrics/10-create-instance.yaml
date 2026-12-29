@@ -4,7 +4,7 @@ metadata:
   name: e2e-metrics
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   topology:
     type: standalone
     parameters:

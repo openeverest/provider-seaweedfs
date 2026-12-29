@@ -33,7 +33,7 @@ spec:
                 matchLabels:
                   core.openeverest.io/component: master
                   core.openeverest.io/instance: test-seaweedfs
-                  core.openeverest.io/provider: provider-seaweedfs
+                  core.openeverest.io/provider: seaweedfs
   volume:
     replicas: 3
     affinity:
@@ -54,7 +54,7 @@ spec:
                 matchLabels:
                   core.openeverest.io/component: filer
                   core.openeverest.io/instance: test-seaweedfs
-                  core.openeverest.io/provider: provider-seaweedfs
+                  core.openeverest.io/provider: seaweedfs
   s3:
     replicas: 2
     (affinity == null): true

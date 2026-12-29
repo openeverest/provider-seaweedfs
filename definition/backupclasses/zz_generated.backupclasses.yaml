@@ -74,7 +74,7 @@ spec:
     limits:
       maxPITREnabledStorages: 0
     providerRef:
-      name: provider-seaweedfs
+      name: seaweedfs
     supportsPITR: false
   restoreParametersSchema:
     openAPIV3Schema:

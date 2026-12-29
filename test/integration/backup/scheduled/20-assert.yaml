@@ -3,7 +3,7 @@ kind: Backup
 metadata:
   name: backup-seaweedfs-nightly-20260101020000
   labels:
-    seaweedfs.openeverest.io/mirrored-from: SeaweedBackup
+    seaweedfs.providers.openeverest.io/mirrored-from: SeaweedBackup
 spec:
   scheduleName: nightly
   deletionPolicy: Retain

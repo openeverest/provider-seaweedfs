@@ -43,7 +43,7 @@ const (
 
 	// s3ConfigChecksumAnnotation rolls the S3 gateway pods when the identities
 	// file changes: `weed s3` reads -config only at startup.
-	s3ConfigChecksumAnnotation = "seaweedfs.openeverest.io/s3-config-checksum"
+	s3ConfigChecksumAnnotation = "seaweedfs.providers.openeverest.io/s3-config-checksum"
 
 	s3AccessKeyIDLength     = 20
 	s3SecretAccessKeyLength = 40

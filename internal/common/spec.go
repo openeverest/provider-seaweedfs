@@ -17,7 +17,7 @@ package common
 
 const (
 	// ProviderName is the canonical name of this provider.
-	ProviderName = "provider-seaweedfs"
+	ProviderName = "seaweedfs"
 
 	ComponentMaster = "master"
 	ComponentVolume = "volume"
