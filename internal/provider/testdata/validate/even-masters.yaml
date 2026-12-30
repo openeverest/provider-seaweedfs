@@ -1,5 +1,5 @@
 # A master quorum needs an odd number of masters.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: example

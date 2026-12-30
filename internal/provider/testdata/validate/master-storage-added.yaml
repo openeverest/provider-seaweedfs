@@ -1,5 +1,5 @@
 # The minimal Instance with master storage; invalid as an update of minimal.yaml.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: example

@@ -18,7 +18,7 @@ import (
 	"fmt"
 	"strings"
 
-	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/util/validation"
@@ -28,7 +28,7 @@ import (
 	"github.com/openeverest/provider-seaweedfs/internal/common"
 )
 
-func validateS3(comp corev1alpha1.ComponentSpec, present bool) error {
+func validateS3(comp oecorev1.ComponentSpec, present bool) error {
 	if err := validateRequiredComponent(common.ComponentS3, comp, present); err != nil {
 		return err
 	}
@@ -103,7 +103,7 @@ func validateS3DomainName(domainName *string) error {
 	return nil
 }
 
-func buildS3Spec(comp corev1alpha1.ComponentSpec, s3CustomSpec components.S3CustomSpec, tlsSecretName string, mode definition.TLSMode) *seaweedv1.S3GatewaySpec {
+func buildS3Spec(comp oecorev1.ComponentSpec, s3CustomSpec components.S3CustomSpec, tlsSecretName string, mode definition.TLSMode) *seaweedv1.S3GatewaySpec {
 	spec := &seaweedv1.S3GatewaySpec{
 		Replicas:   *comp.Replicas,
 		Port:       s3CustomSpec.Port,

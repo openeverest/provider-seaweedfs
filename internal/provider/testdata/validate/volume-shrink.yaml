@@ -1,6 +1,6 @@
 # The minimal Instance with less volume storage; admission leaves the shrink to
 # the check against the applied Seaweed cluster.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: example

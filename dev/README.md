@@ -65,7 +65,7 @@ All settings live in `dev/.env` (see `dev/.env.example`). Common options:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `INSTALL_OPENEVEREST` | `true` | Install the released OpenEverest core. |
-| `OPENEVEREST_VERSION` | `2.0.0-alpha.2` | Core chart version: the release `go.mod` requires. Keep it exact. |
+| `OPENEVEREST_VERSION` | `2.0.0-rc.1` | Core chart version: the release `go.mod` requires. Keep it exact. |
 | `PROVIDER_NAMESPACE` | `default` | Namespace for the provider + SeaweedFS operator. |
 | `K8S_CONTEXT` | _(unset)_ | Restrict Tilt to a specific Kubernetes context. |
 | `DOCKER_REGISTRY_URL` | _(unset)_ | Push images here instead of the cluster's local registry. |

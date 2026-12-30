@@ -22,7 +22,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
@@ -77,7 +77,7 @@ func TestAppliedAdditionalNames(t *testing.T) {
 
 	t.Run("an approved change applies", func(t *testing.T) {
 		inst := instanceWithParams("")
-		inst.Spec.Maintenance = &corev1alpha1.MaintenanceSpec{Approved: "tls-names-" + namesHash([]string{"s3.example.com"})}
+		inst.Spec.Maintenance = &oecorev1.MaintenanceSpec{Approved: "tls-names-" + namesHash([]string{"s3.example.com"})}
 		ctx := controllerContext(t, inst, seaweed("old.example.com"))
 		names, err := appliedAdditionalNames(ctx, params)
 		require.NoError(t, err)

@@ -150,7 +150,7 @@ admin credentials and point a `BackupStorage` at the in-cluster endpoint. A
 directly, because it reads `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`:
 
 ```yaml
-apiVersion: backup.openeverest.io/v1alpha1
+apiVersion: backup.openeverest.io/v1
 kind: BackupStorage
 metadata:
   name: seaweedfs-backups

@@ -32,7 +32,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
@@ -43,7 +43,7 @@ import (
 
 // withTopology sets the instance's standalone topology parameters; a nil topo
 // leaves the topology out.
-func withTopology(t *testing.T, instance *corev1alpha1.Instance, topo *standalone.StandaloneTopologyConfig) {
+func withTopology(t *testing.T, instance *oecorev1.Instance, topo *standalone.StandaloneTopologyConfig) {
 	t.Helper()
 	if topo == nil {
 		instance.Spec.Topology = nil
@@ -51,7 +51,7 @@ func withTopology(t *testing.T, instance *corev1alpha1.Instance, topo *standalon
 	}
 	raw, err := json.Marshal(topo)
 	require.NoError(t, err)
-	instance.Spec.Topology = &corev1alpha1.TopologySpec{
+	instance.Spec.Topology = &oecorev1.TopologySpec{
 		Type:       "standalone",
 		Parameters: &runtime.RawExtension{Raw: raw},
 	}
@@ -64,7 +64,7 @@ func monitoringContext(t *testing.T, withScrapeKinds bool, objs ...client.Object
 	t.Helper()
 
 	scheme := runtime.NewScheme()
-	require.NoError(t, corev1alpha1.AddToScheme(scheme))
+	require.NoError(t, oecorev1.AddToScheme(scheme))
 	require.NoError(t, seaweedv1.AddToScheme(scheme))
 	// The fake client needs the list kind to delete a collection; a cluster
 	// needs only the CRD.
@@ -130,8 +130,8 @@ func TestMonitoringSources(t *testing.T) {
 		sw.Status.S3.ReadyReplicas = readyS3
 		return sw
 	}
-	endpoint := func(component string) corev1alpha1.MetricsEndpoint {
-		return corev1alpha1.MetricsEndpoint{
+	endpoint := func(component string) oecorev1.MetricsEndpoint {
+		return oecorev1.MetricsEndpoint{
 			Component: component,
 			PodSelector: map[string]string{
 				controller.InstanceLabel:  "test-instance",
@@ -146,7 +146,7 @@ func TestMonitoringSources(t *testing.T) {
 	tests := []struct {
 		name string
 		objs []client.Object
-		want []corev1alpha1.MetricsEndpoint
+		want []oecorev1.MetricsEndpoint
 	}{
 		{name: "no Seaweed cluster"},
 		{name: "no pod ready", objs: []client.Object{seaweed(true, 0, 0)}},
@@ -154,7 +154,7 @@ func TestMonitoringSources(t *testing.T) {
 		{
 			name: "ready components",
 			objs: []client.Object{seaweed(true, 1, 1)},
-			want: []corev1alpha1.MetricsEndpoint{endpoint(common.ComponentMaster), endpoint(common.ComponentS3)},
+			want: []oecorev1.MetricsEndpoint{endpoint(common.ComponentMaster), endpoint(common.ComponentS3)},
 		},
 	}
 	for _, tt := range tests {
@@ -169,7 +169,7 @@ func TestMonitoringSources(t *testing.T) {
 }
 
 func TestValidateMetrics(t *testing.T) {
-	instance := func(t *testing.T, topo *standalone.StandaloneTopologyConfig, s3Port *int32) *corev1alpha1.Instance {
+	instance := func(t *testing.T, topo *standalone.StandaloneTopologyConfig, s3Port *int32) *oecorev1.Instance {
 		in := newSyncInstance(validComponents())
 		withTopology(t, in, topo)
 		if s3Port != nil {

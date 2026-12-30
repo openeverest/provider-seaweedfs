@@ -112,6 +112,7 @@ spec:
               type: integer
           type: object
       type: seaweedfs
+  defaultTopology: standalone
   defaultVersion: "4.58"
   monitoring:
     componentTypes:

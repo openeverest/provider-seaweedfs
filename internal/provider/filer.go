@@ -20,14 +20,14 @@ import (
 	"strconv"
 	"strings"
 
-	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
 	"github.com/openeverest/provider-seaweedfs/definition/components"
 	"github.com/openeverest/provider-seaweedfs/internal/common"
 )
 
-func validateFiler(comp corev1alpha1.ComponentSpec, present bool) error {
+func validateFiler(comp oecorev1.ComponentSpec, present bool) error {
 	if err := validateRequiredComponent(common.ComponentFiler, comp, present); err != nil {
 		return err
 	}
@@ -92,7 +92,7 @@ func validateFilerVersion(image string, filerReplicas int32) error {
 		common.ComponentFiler, filerReplicas, minMultiFilerVersion, v, image)
 }
 
-func buildFilerSpec(comp corev1alpha1.ComponentSpec, filerCustomSpec components.FilerCustomSpec) *seaweedv1.FilerSpec {
+func buildFilerSpec(comp oecorev1.ComponentSpec, filerCustomSpec components.FilerCustomSpec) *seaweedv1.FilerSpec {
 	spec := &seaweedv1.FilerSpec{
 		Replicas: *comp.Replicas,
 		MaxMB:    filerCustomSpec.MaxMB,

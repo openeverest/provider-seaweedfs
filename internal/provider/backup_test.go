@@ -31,9 +31,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	backupv1alpha1 "github.com/openeverest/openeverest/api/v2/backup/v1alpha1"
-	commonv1alpha1 "github.com/openeverest/openeverest/api/v2/common/v1alpha1"
-	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	backupv1 "github.com/openeverest/openeverest/api/v2/backup/v1"
+	commonv1 "github.com/openeverest/openeverest/api/v2/common/v1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	s3class "github.com/openeverest/openeverest/backupstorageclasses/v2/s3"
 	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 
@@ -54,10 +54,10 @@ func testSeaweedBackupName(backupName string) string {
 }
 
 func TestBuildBackupSpecDisabled(t *testing.T) {
-	ctx := backupSpecTestContext(t, &corev1alpha1.Instance{
+	ctx := backupSpecTestContext(t, &oecorev1.Instance{
 		ObjectMeta: metav1.ObjectMeta{Name: "sw", Namespace: "ns"},
-		Spec: corev1alpha1.InstanceSpec{
-			Backup: &corev1alpha1.InstanceBackupSpec{Enabled: false},
+		Spec: oecorev1.InstanceSpec{
+			Backup: &oecorev1.InstanceBackupSpec{Enabled: false},
 		},
 	})
 	got, err := buildBackupSpec(ctx)
@@ -128,36 +128,36 @@ func requireRejected(t *testing.T, ctx *controller.Context, storage, reason, mes
 func TestBuildBackupSpecRejectsWhatTheSinkCannotDo(t *testing.T) {
 	tests := []struct {
 		name    string
-		mutate  func(*backupv1alpha1.BackupStorage)
+		mutate  func(*backupv1.BackupStorage)
 		reason  string
 		message string
 	}{
 		{
 			name: "insecureSkipVerify",
-			mutate: func(bs *backupv1alpha1.BackupStorage) {
-				bs.Spec.TLS = &commonv1alpha1.TLSConfig{InsecureSkipVerify: true}
+			mutate: func(bs *backupv1.BackupStorage) {
+				bs.Spec.TLS = &commonv1.TLSConfig{InsecureSkipVerify: true}
 			},
-			reason:  corev1alpha1.ReasonTLSOptionUnsupported,
+			reason:  oecorev1.ReasonTLSOptionUnsupported,
 			message: "skip certificate verification",
 		},
 		{
 			name: "custom CA",
-			mutate: func(bs *backupv1alpha1.BackupStorage) {
-				bs.Spec.TLS = &commonv1alpha1.TLSConfig{CA: &commonv1alpha1.CABundleSource{
-					SecretKeyRef: &commonv1alpha1.SecretKeyRef{Name: "ca", Key: "ca.crt"},
+			mutate: func(bs *backupv1.BackupStorage) {
+				bs.Spec.TLS = &commonv1.TLSConfig{CA: &commonv1.CABundleSource{
+					SecretKeyRef: &commonv1.SecretKeyRef{Name: "ca", Key: "ca.crt"},
 				}}
 			},
-			reason:  corev1alpha1.ReasonTLSOptionUnsupported,
+			reason:  oecorev1.ReasonTLSOptionUnsupported,
 			message: "custom CA",
 		},
 		{
 			name: "GCS",
-			mutate: func(bs *backupv1alpha1.BackupStorage) {
+			mutate: func(bs *backupv1.BackupStorage) {
 				bs.Spec.Parameters = &runtime.RawExtension{Raw: []byte(
 					`{"region":"auto","endpointURL":"https://storage.googleapis.com","implementation":"gcs"}`,
 				)}
 			},
-			reason:  corev1alpha1.ReasonImplementationUnsupported,
+			reason:  oecorev1.ReasonImplementationUnsupported,
 			message: "cannot use GCS",
 		},
 	}
@@ -186,7 +186,7 @@ func TestBuildBackupSpecRejectsSelfS3Endpoint(t *testing.T) {
 			bs := s3BackupStorage("my-s3", pointer.To(true))
 			setEndpoint(bs, tt.endpoint)
 			ctx := backupSpecTestContext(t, enabledBackupInstance("my-s3"), bs)
-			requireRejected(t, ctx, "my-s3", corev1alpha1.ReasonBackupStorageNotAccepted, "this Instance's S3 gateway")
+			requireRejected(t, ctx, "my-s3", oecorev1.ReasonBackupStorageNotAccepted, "this Instance's S3 gateway")
 		})
 	}
 }
@@ -195,7 +195,7 @@ func TestBuildBackupSpecRejectsSelfS3IngressHost(t *testing.T) {
 	bs := s3BackupStorage("my-s3", pointer.To(true))
 	setEndpoint(bs, "https://s3.example.com")
 	instance := enabledBackupInstance("my-s3")
-	instance.Spec.Components = map[string]corev1alpha1.ComponentSpec{
+	instance.Spec.Components = map[string]oecorev1.ComponentSpec{
 		common.ComponentS3: {
 			Replicas: pointer.To(int32(1)),
 			Parameters: &runtime.RawExtension{Raw: []byte(
@@ -204,7 +204,7 @@ func TestBuildBackupSpecRejectsSelfS3IngressHost(t *testing.T) {
 		},
 	}
 	ctx := backupSpecTestContext(t, instance, bs)
-	requireRejected(t, ctx, "my-s3", corev1alpha1.ReasonBackupStorageNotAccepted, "this Instance's S3 gateway")
+	requireRejected(t, ctx, "my-s3", oecorev1.ReasonBackupStorageNotAccepted, "this Instance's S3 gateway")
 }
 
 func TestBuildBackupSpecAllowsExternalS3Endpoint(t *testing.T) {
@@ -226,15 +226,15 @@ func TestBuildBackupSpecSkipsMissingBackupStorage(t *testing.T) {
 	assert.Nil(t, got, "nothing to render and nothing live to hold")
 	resolved, err := ctx.BackupStorages()
 	require.NoError(t, err)
-	assert.Equal(t, corev1alpha1.ReasonBackupStorageNotFound, resolved[0].Reason)
+	assert.Equal(t, oecorev1.ReasonBackupStorageNotFound, resolved[0].Reason)
 }
 
 func TestBuildBackupSpecHoldsLiveStorage(t *testing.T) {
 	instance := enabledBackupInstance("my-s3")
-	instance.Spec.Backup.Storages[0].Schedules = []corev1alpha1.InstanceBackupSchedule{{
+	instance.Spec.Backup.Storages[0].Schedules = []oecorev1.InstanceBackupSchedule{{
 		Name: "daily", Enabled: true, Cron: "0 1 * * *",
-		Retention: &corev1alpha1.BackupScheduleRetention{
-			Type: corev1alpha1.BackupScheduleRetentionTypeCount, Count: pointer.To(int32(3)),
+		Retention: &oecorev1.BackupScheduleRetention{
+			Type: oecorev1.BackupScheduleRetentionTypeCount, Count: pointer.To(int32(3)),
 		},
 	}}
 	live := seaweedClusterWithBackupStorage("sw", "my-s3")
@@ -285,13 +285,13 @@ func TestBuildBackupSpecRejectsStorageNameTooLong(t *testing.T) {
 func TestBuildBackupSpecMapsSchedules(t *testing.T) {
 	bs := s3BackupStorage("my-s3", pointer.To(false))
 	instance := enabledBackupInstance("my-s3")
-	instance.Spec.Backup.Storages[0].Schedules = []corev1alpha1.InstanceBackupSchedule{
+	instance.Spec.Backup.Storages[0].Schedules = []oecorev1.InstanceBackupSchedule{
 		{
 			Name:    "nightly",
 			Enabled: true,
 			Cron:    "0 2 * * *",
-			Retention: &corev1alpha1.BackupScheduleRetention{
-				Type:  corev1alpha1.BackupScheduleRetentionTypeCount,
+			Retention: &oecorev1.BackupScheduleRetention{
+				Type:  oecorev1.BackupScheduleRetentionTypeCount,
 				Count: pointer.To(int32(7)),
 			},
 		},
@@ -332,14 +332,14 @@ func TestBuildBackupSpecMapsSchedules(t *testing.T) {
 func TestBuildBackupSpecDataMirrorOnePerStorage(t *testing.T) {
 	bsA := s3BackupStorage("s3-a", pointer.To(false))
 	bsB := s3BackupStorage("s3-b", pointer.To(false))
-	instance := &corev1alpha1.Instance{
+	instance := &oecorev1.Instance{
 		ObjectMeta: metav1.ObjectMeta{Name: "sw", Namespace: "ns"},
-		Spec: corev1alpha1.InstanceSpec{
-			Backup: &corev1alpha1.InstanceBackupSpec{
+		Spec: oecorev1.InstanceSpec{
+			Backup: &oecorev1.InstanceBackupSpec{
 				Enabled: true,
-				Storages: []corev1alpha1.InstanceBackupStorage{
-					{StorageRef: commonv1alpha1.ObjectRef{Name: "s3-a"}},
-					{StorageRef: commonv1alpha1.ObjectRef{Name: "s3-b"}},
+				Storages: []oecorev1.InstanceBackupStorage{
+					{StorageRef: commonv1.ObjectRef{Name: "s3-a"}},
+					{StorageRef: commonv1.ObjectRef{Name: "s3-b"}},
 				},
 			},
 		},
@@ -357,7 +357,7 @@ func TestBuildBackupSpecDataMirrorOnePerStorage(t *testing.T) {
 func TestBuildBackupSpecScheduleFilerPathParameter(t *testing.T) {
 	bs := s3BackupStorage("my-s3", pointer.To(false))
 	instance := enabledBackupInstance("my-s3")
-	instance.Spec.Backup.Storages[0].Schedules = []corev1alpha1.InstanceBackupSchedule{{
+	instance.Spec.Backup.Storages[0].Schedules = []oecorev1.InstanceBackupSchedule{{
 		Name:       "subtree",
 		Enabled:    true,
 		Cron:       "0 3 * * *",
@@ -374,7 +374,7 @@ func TestBuildBackupSpecScheduleFilerPathParameter(t *testing.T) {
 func TestBuildBackupSpecRejectsInvalidScheduleFilerPath(t *testing.T) {
 	bs := s3BackupStorage("my-s3", pointer.To(false))
 	instance := enabledBackupInstance("my-s3")
-	instance.Spec.Backup.Storages[0].Schedules = []corev1alpha1.InstanceBackupSchedule{{
+	instance.Spec.Backup.Storages[0].Schedules = []oecorev1.InstanceBackupSchedule{{
 		Name:       "nightly",
 		Enabled:    true,
 		Cron:       "0 2 * * *",
@@ -393,12 +393,12 @@ func TestBuildBackupSpecRejectsInvalidScheduleFilerPath(t *testing.T) {
 func TestBuildBackupSpecRejectsTimeRetention(t *testing.T) {
 	bs := s3BackupStorage("my-s3", pointer.To(false))
 	instance := enabledBackupInstance("my-s3")
-	instance.Spec.Backup.Storages[0].Schedules = []corev1alpha1.InstanceBackupSchedule{{
+	instance.Spec.Backup.Storages[0].Schedules = []oecorev1.InstanceBackupSchedule{{
 		Name:    "nightly",
 		Enabled: true,
 		Cron:    "0 2 * * *",
-		Retention: &corev1alpha1.BackupScheduleRetention{
-			Type:     corev1alpha1.BackupScheduleRetentionTypeTime,
+		Retention: &oecorev1.BackupScheduleRetention{
+			Type:     oecorev1.BackupScheduleRetentionTypeTime,
 			Duration: "30d",
 		},
 	}}
@@ -415,12 +415,12 @@ func TestBuildBackupSpecRejectsTimeRetention(t *testing.T) {
 func TestBuildBackupSpecRejectsCountRetentionWithoutCount(t *testing.T) {
 	bs := s3BackupStorage("my-s3", pointer.To(false))
 	instance := enabledBackupInstance("my-s3")
-	instance.Spec.Backup.Storages[0].Schedules = []corev1alpha1.InstanceBackupSchedule{{
+	instance.Spec.Backup.Storages[0].Schedules = []oecorev1.InstanceBackupSchedule{{
 		Name:    "nightly",
 		Enabled: true,
 		Cron:    "0 2 * * *",
-		Retention: &corev1alpha1.BackupScheduleRetention{
-			Type: corev1alpha1.BackupScheduleRetentionTypeCount,
+		Retention: &oecorev1.BackupScheduleRetention{
+			Type: oecorev1.BackupScheduleRetentionTypeCount,
 		},
 	}}
 	ctx := backupSpecTestContext(t, instance, bs)
@@ -435,7 +435,7 @@ func TestBuildBackupSpecRejectsCountRetentionWithoutCount(t *testing.T) {
 func TestBuildBackupSpecRejectsInvalidScheduleName(t *testing.T) {
 	bs := s3BackupStorage("my-s3", pointer.To(false))
 	instance := enabledBackupInstance("my-s3")
-	instance.Spec.Backup.Storages[0].Schedules = []corev1alpha1.InstanceBackupSchedule{{
+	instance.Spec.Backup.Storages[0].Schedules = []oecorev1.InstanceBackupSchedule{{
 		Name:    "Nightly",
 		Enabled: true,
 		Cron:    "0 2 * * *",
@@ -452,7 +452,7 @@ func TestBuildBackupSpecRejectsInvalidScheduleName(t *testing.T) {
 func TestBuildBackupSpecRejectsScheduleNameTooLong(t *testing.T) {
 	bs := s3BackupStorage("my-s3", pointer.To(false))
 	instance := enabledBackupInstance("my-s3")
-	instance.Spec.Backup.Storages[0].Schedules = []corev1alpha1.InstanceBackupSchedule{{
+	instance.Spec.Backup.Storages[0].Schedules = []oecorev1.InstanceBackupSchedule{{
 		Name:    strings.Repeat("a", seaweedBackupStorageNameMax+1),
 		Enabled: true,
 		Cron:    "0 2 * * *",
@@ -469,21 +469,21 @@ func TestBuildBackupSpecRejectsScheduleNameTooLong(t *testing.T) {
 func TestBuildBackupSpecRejectsDuplicateScheduleNames(t *testing.T) {
 	bsA := s3BackupStorage("s3-a", pointer.To(false))
 	bsB := s3BackupStorage("s3-b", pointer.To(false))
-	instance := &corev1alpha1.Instance{
+	instance := &oecorev1.Instance{
 		ObjectMeta: metav1.ObjectMeta{Name: "sw", Namespace: "ns"},
-		Spec: corev1alpha1.InstanceSpec{
-			Backup: &corev1alpha1.InstanceBackupSpec{
+		Spec: oecorev1.InstanceSpec{
+			Backup: &oecorev1.InstanceBackupSpec{
 				Enabled: true,
-				Storages: []corev1alpha1.InstanceBackupStorage{
+				Storages: []oecorev1.InstanceBackupStorage{
 					{
-						StorageRef: commonv1alpha1.ObjectRef{Name: "s3-a"},
-						Schedules: []corev1alpha1.InstanceBackupSchedule{{
+						StorageRef: commonv1.ObjectRef{Name: "s3-a"},
+						Schedules: []oecorev1.InstanceBackupSchedule{{
 							Name: "nightly", Enabled: true, Cron: "0 2 * * *",
 						}},
 					},
 					{
-						StorageRef: commonv1alpha1.ObjectRef{Name: "s3-b"},
-						Schedules: []corev1alpha1.InstanceBackupSchedule{{
+						StorageRef: commonv1.ObjectRef{Name: "s3-b"},
+						Schedules: []oecorev1.InstanceBackupSchedule{{
 							Name: "nightly", Enabled: true, Cron: "0 3 * * *",
 						}},
 					},
@@ -504,7 +504,7 @@ func TestBuildBackupSpecRejectsDuplicateScheduleNames(t *testing.T) {
 func TestBuildBackupSpecRejectsInvalidCron(t *testing.T) {
 	bs := s3BackupStorage("my-s3", pointer.To(false))
 	instance := enabledBackupInstance("my-s3")
-	instance.Spec.Backup.Storages[0].Schedules = []corev1alpha1.InstanceBackupSchedule{{
+	instance.Spec.Backup.Storages[0].Schedules = []oecorev1.InstanceBackupSchedule{{
 		Name:    "nightly",
 		Enabled: true,
 		Cron:    "not-a-cron",
@@ -522,7 +522,7 @@ func TestBuildBackupSpecRejectsInvalidCron(t *testing.T) {
 func TestBuildBackupSpecRejectsEmptyCron(t *testing.T) {
 	bs := s3BackupStorage("my-s3", pointer.To(false))
 	instance := enabledBackupInstance("my-s3")
-	instance.Spec.Backup.Storages[0].Schedules = []corev1alpha1.InstanceBackupSchedule{{
+	instance.Spec.Backup.Storages[0].Schedules = []oecorev1.InstanceBackupSchedule{{
 		Name:    "nightly",
 		Enabled: true,
 		Cron:    "",
@@ -539,7 +539,7 @@ func TestBuildBackupSpecRejectsEmptyCron(t *testing.T) {
 func TestBuildBackupSpecRejectsCronTooLong(t *testing.T) {
 	bs := s3BackupStorage("my-s3", pointer.To(false))
 	instance := enabledBackupInstance("my-s3")
-	instance.Spec.Backup.Storages[0].Schedules = []corev1alpha1.InstanceBackupSchedule{{
+	instance.Spec.Backup.Storages[0].Schedules = []oecorev1.InstanceBackupSchedule{{
 		Name:    "nightly",
 		Enabled: true,
 		Cron:    strings.Repeat("x", seaweedBackupCronMax+1),
@@ -558,9 +558,9 @@ func TestBuildBackupSpecRejectsTooManySchedules(t *testing.T) {
 	bs := s3BackupStorage("my-s3", pointer.To(false))
 	instance := enabledBackupInstance("my-s3")
 	n := seaweedBackupScheduleMax + 1
-	schedules := make([]corev1alpha1.InstanceBackupSchedule, n)
+	schedules := make([]oecorev1.InstanceBackupSchedule, n)
 	for i := range schedules {
-		schedules[i] = corev1alpha1.InstanceBackupSchedule{
+		schedules[i] = oecorev1.InstanceBackupSchedule{
 			Name:    fmt.Sprintf("sched-%02d", i),
 			Enabled: true,
 			Cron:    "0 2 * * *",
@@ -592,12 +592,12 @@ func TestSyncBackupRejectsDeletionPolicyDelete(t *testing.T) {
 	instance := enabledBackupInstance("my-s3")
 	sw := seaweedClusterWithBackupStorage("sw", "my-s3")
 	backup := onDemandBackup("adhoc-delete", "sw", "my-s3")
-	backup.Spec.DeletionPolicy = backupv1alpha1.BackupDeletionPolicyDelete
+	backup.Spec.DeletionPolicy = backupv1.BackupDeletionPolicyDelete
 	ctx := backupSpecTestContext(t, instance, sw, backup)
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStateFailed, exec.State)
+	assert.Equal(t, backupv1.BackupStateFailed, exec.State)
 	assert.Contains(t, exec.Message, "deletionPolicy Delete")
 
 	exists, err := ctx.Exists(&seaweedv1.SeaweedBackup{}, testSeaweedBackupName("adhoc-delete"))
@@ -614,7 +614,7 @@ func TestSyncBackupRejectsEmptyDeletionPolicy(t *testing.T) {
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStateFailed, exec.State)
+	assert.Equal(t, backupv1.BackupStateFailed, exec.State)
 	assert.Contains(t, exec.Message, "deletionPolicy Delete")
 }
 
@@ -628,7 +628,7 @@ func TestSyncBackupCreatesSeaweedBackup(t *testing.T) {
 	p := &Provider{}
 	exec, err := p.SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStatePending, exec.State)
+	assert.Equal(t, backupv1.BackupStatePending, exec.State)
 	require.NotNil(t, exec.OperatorBackupRef)
 	assert.Equal(t, "SeaweedBackup", exec.OperatorBackupRef.Kind)
 	assert.Equal(t, wantName, exec.OperatorBackupRef.Name)
@@ -693,7 +693,7 @@ func TestSyncBackupSkipsScheduled(t *testing.T) {
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStatePending, exec.State)
+	assert.Equal(t, backupv1.BackupStatePending, exec.State)
 	assert.Contains(t, exec.Message, "scheduled")
 
 	exists, err := ctx.Exists(&seaweedv1.SeaweedBackup{}, "nightly-1")
@@ -719,7 +719,7 @@ func TestSyncBackupObservesScheduledSeaweedBackup(t *testing.T) {
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStateSucceeded, exec.State)
+	assert.Equal(t, backupv1.BackupStateSucceeded, exec.State)
 
 	require.NoError(t, ctx.Get(sb, "nightly-1"))
 	assert.True(t, metav1.IsControlledBy(sb, backup), "scheduled SeaweedBackup must be owned by Backup for WatchOwned")
@@ -731,12 +731,12 @@ func TestSyncBackupDeletesSucceededMirroredBackupWhenSeaweedBackupGone(t *testin
 	backup.Spec.ScheduleName = "nightly"
 	ref := seaweedBackupRef("nightly-1")
 	backup.Status.OperatorBackupRef = &ref
-	backup.Status.State = backupv1alpha1.BackupStateSucceeded
+	backup.Status.State = backupv1.BackupStateSucceeded
 	ctx := backupSpecTestContext(t, instance, backup)
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStatePending, exec.State)
+	assert.Equal(t, backupv1.BackupStatePending, exec.State)
 	assert.Contains(t, exec.Message, "deleting mirrored Backup")
 
 	exists, err := ctx.Exists(backup, "nightly-1")
@@ -750,12 +750,12 @@ func TestSyncBackupDeletesFailedMirroredBackupWhenSeaweedBackupGone(t *testing.T
 	backup.Spec.ScheduleName = "nightly"
 	ref := seaweedBackupRef("nightly-1")
 	backup.Status.OperatorBackupRef = &ref
-	backup.Status.State = backupv1alpha1.BackupStateFailed
+	backup.Status.State = backupv1.BackupStateFailed
 	ctx := backupSpecTestContext(t, instance, backup)
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStatePending, exec.State)
+	assert.Equal(t, backupv1.BackupStatePending, exec.State)
 
 	exists, err := ctx.Exists(backup, "nightly-1")
 	require.NoError(t, err)
@@ -772,7 +772,7 @@ func TestSyncBackupDeletesUnobservedMirroredBackupWhenSeaweedBackupGone(t *testi
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStatePending, exec.State)
+	assert.Equal(t, backupv1.BackupStatePending, exec.State)
 	assert.Contains(t, exec.Message, "deleting mirrored Backup")
 
 	exists, err := ctx.Exists(backup, "nightly-1")
@@ -789,7 +789,7 @@ func TestSyncBackupWaitsForUnmarkedScheduledBackupWithoutSeaweedBackup(t *testin
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStatePending, exec.State)
+	assert.Equal(t, backupv1.BackupStatePending, exec.State)
 	assert.Contains(t, exec.Message, "Waiting for scheduled SeaweedBackup")
 
 	exists, err := ctx.Exists(backup, "nightly-1")
@@ -815,8 +815,8 @@ func TestMirrorCreatesRetainScheduledBackup(t *testing.T) {
 		},
 	}
 	scheme := runtime.NewScheme()
-	require.NoError(t, corev1alpha1.AddToScheme(scheme))
-	require.NoError(t, backupv1alpha1.AddToScheme(scheme))
+	require.NoError(t, oecorev1.AddToScheme(scheme))
+	require.NoError(t, backupv1.AddToScheme(scheme))
 	require.NoError(t, seaweedv1.AddToScheme(scheme))
 	cl := fake.NewClientBuilder().WithScheme(scheme).WithObjects(instance, sb).Build()
 
@@ -826,7 +826,7 @@ func TestMirrorCreatesRetainScheduledBackup(t *testing.T) {
 	require.NotNil(t, got)
 	assert.Equal(t, sb.Name, got.Name)
 	assert.Equal(t, "nightly", got.Spec.ScheduleName)
-	assert.Equal(t, backupv1alpha1.BackupDeletionPolicyRetain, got.Spec.DeletionPolicy)
+	assert.Equal(t, backupv1.BackupDeletionPolicyRetain, got.Spec.DeletionPolicy)
 	assert.Equal(t, "my-s3", got.Spec.StorageRef.Name)
 	assert.Equal(t, "seaweedfs-filer-meta", got.Spec.ClassRef.Name)
 	require.NotNil(t, got.Spec.Origin.InstanceRef)
@@ -859,7 +859,7 @@ func TestMirrorSkipsOtherProvider(t *testing.T) {
 		Spec: seaweedv1.SeaweedBackupSpec{ClusterName: "sw", StorageName: "my-s3"},
 	}
 	scheme := runtime.NewScheme()
-	require.NoError(t, corev1alpha1.AddToScheme(scheme))
+	require.NoError(t, oecorev1.AddToScheme(scheme))
 	require.NoError(t, seaweedv1.AddToScheme(scheme))
 	cl := fake.NewClientBuilder().WithScheme(scheme).WithObjects(instance, sb).Build()
 
@@ -873,14 +873,14 @@ func TestSyncBackupDoesNotRecreateSucceeded(t *testing.T) {
 	instance := enabledBackupInstance("my-s3")
 	sw := seaweedClusterWithBackupStorage("sw", "my-s3")
 	backup := onDemandBackup("adhoc-done", "sw", "my-s3")
-	backup.Status.State = backupv1alpha1.BackupStateSucceeded
+	backup.Status.State = backupv1.BackupStateSucceeded
 	ref := seaweedBackupRef(testSeaweedBackupName("adhoc-done"))
 	backup.Status.OperatorBackupRef = &ref
 	ctx := backupSpecTestContext(t, instance, sw, backup)
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStateSucceeded, exec.State)
+	assert.Equal(t, backupv1.BackupStateSucceeded, exec.State)
 
 	exists, err := ctx.Exists(&seaweedv1.SeaweedBackup{}, testSeaweedBackupName("adhoc-done"))
 	require.NoError(t, err)
@@ -913,20 +913,20 @@ func TestSyncBackupWaitsForStorageOnSeaweed(t *testing.T) {
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStatePending, exec.State)
+	assert.Equal(t, backupv1.BackupStatePending, exec.State)
 	assert.Contains(t, exec.Message, "storages")
 }
 
 func TestMapSeaweedBackupStatus(t *testing.T) {
 	cases := []struct {
 		phase seaweedv1.BackupPhase
-		want  backupv1alpha1.BackupState
+		want  backupv1.BackupState
 	}{
-		{seaweedv1.BackupPhasePending, backupv1alpha1.BackupStatePending},
-		{seaweedv1.BackupPhaseRunning, backupv1alpha1.BackupStateRunning},
-		{seaweedv1.BackupPhaseCompleted, backupv1alpha1.BackupStateSucceeded},
-		{seaweedv1.BackupPhaseFailed, backupv1alpha1.BackupStateFailed},
-		{"", backupv1alpha1.BackupStatePending},
+		{seaweedv1.BackupPhasePending, backupv1.BackupStatePending},
+		{seaweedv1.BackupPhaseRunning, backupv1.BackupStateRunning},
+		{seaweedv1.BackupPhaseCompleted, backupv1.BackupStateSucceeded},
+		{seaweedv1.BackupPhaseFailed, backupv1.BackupStateFailed},
+		{"", backupv1.BackupStatePending},
 	}
 	for _, tc := range cases {
 		exec := mapSeaweedBackupStatus(&seaweedv1.SeaweedBackup{
@@ -964,7 +964,7 @@ func TestCleanupBackupDeletesSeaweedBackup(t *testing.T) {
 func TestCleanupBackupAllowsDeletionPolicyDelete(t *testing.T) {
 	instance := enabledBackupInstance("my-s3")
 	backup := onDemandBackup("adhoc-1", "sw", "my-s3")
-	backup.Spec.DeletionPolicy = backupv1alpha1.BackupDeletionPolicyDelete
+	backup.Spec.DeletionPolicy = backupv1.BackupDeletionPolicyDelete
 	sbName := testSeaweedBackupName("adhoc-1")
 	ref := seaweedBackupRef(sbName)
 	backup.Status.OperatorBackupRef = &ref
@@ -995,7 +995,7 @@ func TestSyncBackupRejectsInvalidFilerPath(t *testing.T) {
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStateFailed, exec.State)
+	assert.Equal(t, backupv1.BackupStateFailed, exec.State)
 	assert.Contains(t, exec.Message, "invalid filerPath")
 
 	exists, err := ctx.Exists(&seaweedv1.SeaweedBackup{}, testSeaweedBackupName("adhoc-bad-path"))
@@ -1012,7 +1012,7 @@ func TestSyncBackupFailsMalformedParameters(t *testing.T) {
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStateFailed, exec.State)
+	assert.Equal(t, backupv1.BackupStateFailed, exec.State)
 	assert.Contains(t, exec.Message, "decode backup parameters")
 }
 
@@ -1024,7 +1024,7 @@ func TestSyncBackupFailsWhenStorageNotOnInstance(t *testing.T) {
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStateFailed, exec.State)
+	assert.Equal(t, backupv1.BackupStateFailed, exec.State)
 	assert.Contains(t, exec.Message, "not registered in Instance.spec.backup.storages")
 }
 
@@ -1037,7 +1037,7 @@ func TestSyncBackupFailsWhenBackupDisabled(t *testing.T) {
 
 	exec, err := (&Provider{}).SyncBackup(ctx, backup)
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.BackupStateFailed, exec.State)
+	assert.Equal(t, backupv1.BackupStateFailed, exec.State)
 	assert.Contains(t, exec.Message, "backup is not enabled")
 }
 
@@ -1057,11 +1057,11 @@ func TestSyncRestoreNotImplemented(t *testing.T) {
 	instance := enabledBackupInstance("my-s3")
 	ctx := backupSpecTestContext(t, instance)
 
-	exec, err := (&Provider{}).SyncRestore(ctx, &backupv1alpha1.Restore{
+	exec, err := (&Provider{}).SyncRestore(ctx, &backupv1.Restore{
 		ObjectMeta: metav1.ObjectMeta{Name: "restore-1", Namespace: "ns"},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, backupv1alpha1.RestoreStateFailed, exec.State)
+	assert.Equal(t, backupv1.RestoreStateFailed, exec.State)
 	assert.Contains(t, exec.Message, "not implemented")
 }
 
@@ -1078,46 +1078,46 @@ func seaweedClusterWithBackupStorage(cluster, storageName string) *seaweedv1.Sea
 	}
 }
 
-func onDemandBackup(name, instance, storage string) *backupv1alpha1.Backup {
-	return &backupv1alpha1.Backup{
+func onDemandBackup(name, instance, storage string) *backupv1.Backup {
+	return &backupv1.Backup{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
 			Namespace: "ns",
 			UID:       testBackupUID,
 		},
-		Spec: backupv1alpha1.BackupSpec{
-			Origin: backupv1alpha1.BackupOrigin{
-				Type:        backupv1alpha1.BackupOriginTypeInstance,
-				InstanceRef: &commonv1alpha1.ObjectRef{Name: instance},
+		Spec: backupv1.BackupSpec{
+			Origin: backupv1.BackupOrigin{
+				Type:        backupv1.BackupOriginTypeInstance,
+				InstanceRef: &commonv1.ObjectRef{Name: instance},
 			},
-			ClassRef:       commonv1alpha1.ObjectRef{Name: "seaweedfs-filer-meta"},
-			StorageRef:     commonv1alpha1.ObjectRef{Name: storage},
-			DeletionPolicy: backupv1alpha1.BackupDeletionPolicyRetain,
+			ClassRef:       commonv1.ObjectRef{Name: "seaweedfs-filer-meta"},
+			StorageRef:     commonv1.ObjectRef{Name: storage},
+			DeletionPolicy: backupv1.BackupDeletionPolicyRetain,
 		},
 	}
 }
 
-func s3BackupStorage(name string, forcePath *bool) *backupv1alpha1.BackupStorage {
+func s3BackupStorage(name string, forcePath *bool) *backupv1.BackupStorage {
 	params := `{"region":"us-east-1","endpointURL":"https://s3.amazonaws.com"}`
 	if forcePath != nil {
 		params = fmt.Sprintf(`{"region":"us-east-1","endpointURL":"https://s3.amazonaws.com","forcePathStyle":%t}`, *forcePath)
 	}
-	return &backupv1alpha1.BackupStorage{
+	return &backupv1.BackupStorage{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "ns", Generation: 1},
-		Spec: backupv1alpha1.BackupStorageSpec{
-			BackupStorageClassRef: commonv1alpha1.ObjectRef{Name: s3class.ClassName},
-			Location: backupv1alpha1.BackupStorageLocation{
-				ObjectStore: &backupv1alpha1.ObjectStoreLocation{Bucket: "my-bucket"},
+		Spec: backupv1.BackupStorageSpec{
+			BackupStorageClassRef: commonv1.ObjectRef{Name: s3class.ClassName},
+			Location: backupv1.BackupStorageLocation{
+				ObjectStore: &backupv1.ObjectStoreLocation{Bucket: "my-bucket"},
 			},
 			Parameters: &runtime.RawExtension{Raw: []byte(params)},
-			Authentication: commonv1alpha1.Authentication{
+			Authentication: commonv1.Authentication{
 				Mode:                 s3class.AuthModeAccessKey,
-				CredentialsSecretRef: &commonv1alpha1.SecretRef{Name: name + "-creds"},
+				CredentialsSecretRef: &commonv1.SecretRef{Name: name + "-creds"},
 			},
 		},
-		Status: backupv1alpha1.BackupStorageStatus{
+		Status: backupv1.BackupStorageStatus{
 			Conditions: []metav1.Condition{{
-				Type:               backupv1alpha1.BackupStorageConditionAccepted,
+				Type:               backupv1.BackupStorageConditionAccepted,
 				Status:             metav1.ConditionTrue,
 				Reason:             "Accepted",
 				ObservedGeneration: 1,
@@ -1127,7 +1127,7 @@ func s3BackupStorage(name string, forcePath *bool) *backupv1alpha1.BackupStorage
 }
 
 // setEndpoint sets the endpointURL parameter of an s3 BackupStorage.
-func setEndpoint(bs *backupv1alpha1.BackupStorage, endpoint string) {
+func setEndpoint(bs *backupv1.BackupStorage, endpoint string) {
 	bs.Spec.Parameters = &runtime.RawExtension{Raw: []byte(
 		fmt.Sprintf(`{"region":"us-east-1","endpointURL":%q}`, endpoint),
 	)}
@@ -1136,34 +1136,34 @@ func setEndpoint(bs *backupv1alpha1.BackupStorage, endpoint string) {
 // Fixed UID so the per-Instance backup path is stable.
 const testInstanceUID = types.UID("1nst4nce-uid")
 
-func enabledBackupInstance(storageName string) *corev1alpha1.Instance {
-	return &corev1alpha1.Instance{
+func enabledBackupInstance(storageName string) *oecorev1.Instance {
+	return &oecorev1.Instance{
 		ObjectMeta: metav1.ObjectMeta{Name: "sw", Namespace: "ns", UID: testInstanceUID},
-		Spec: corev1alpha1.InstanceSpec{
-			ProviderRef: commonv1alpha1.ObjectRef{Name: common.ProviderName},
-			Backup: &corev1alpha1.InstanceBackupSpec{
+		Spec: oecorev1.InstanceSpec{
+			ProviderRef: commonv1.ObjectRef{Name: common.ProviderName},
+			Backup: &oecorev1.InstanceBackupSpec{
 				Enabled:  true,
-				ClassRef: commonv1alpha1.ObjectRef{Name: backupClassName},
-				Storages: []corev1alpha1.InstanceBackupStorage{{
-					StorageRef: commonv1alpha1.ObjectRef{Name: storageName},
+				ClassRef: commonv1.ObjectRef{Name: backupClassName},
+				Storages: []oecorev1.InstanceBackupStorage{{
+					StorageRef: commonv1.ObjectRef{Name: storageName},
 				}},
 			},
 		},
 	}
 }
 
-func backupSpecTestContext(t *testing.T, instance *corev1alpha1.Instance, objs ...client.Object) *controller.Context {
+func backupSpecTestContext(t *testing.T, instance *oecorev1.Instance, objs ...client.Object) *controller.Context {
 	t.Helper()
 	scheme := runtime.NewScheme()
-	require.NoError(t, corev1alpha1.AddToScheme(scheme))
-	require.NoError(t, backupv1alpha1.AddToScheme(scheme))
+	require.NoError(t, oecorev1.AddToScheme(scheme))
+	require.NoError(t, backupv1.AddToScheme(scheme))
 	require.NoError(t, seaweedv1.AddToScheme(scheme))
 
 	require.NoError(t, corev1.AddToScheme(scheme))
 
 	// Every BackupStorage gets the credentials Secret it names.
 	for _, o := range objs {
-		if bs, ok := o.(*backupv1alpha1.BackupStorage); ok && bs.Spec.Authentication.CredentialsSecretRef != nil {
+		if bs, ok := o.(*backupv1.BackupStorage); ok && bs.Spec.Authentication.CredentialsSecretRef != nil {
 			objs = append(objs, &corev1.Secret{
 				ObjectMeta: metav1.ObjectMeta{Name: bs.Spec.Authentication.CredentialsSecretRef.Name, Namespace: bs.Namespace},
 				Data: map[string][]byte{
@@ -1174,7 +1174,7 @@ func backupSpecTestContext(t *testing.T, instance *corev1alpha1.Instance, objs .
 		}
 	}
 	builder := fake.NewClientBuilder().WithScheme(scheme).WithObjects(instance).
-		WithStatusSubresource(&backupv1alpha1.BackupStorage{})
+		WithStatusSubresource(&backupv1.BackupStorage{})
 	if len(objs) > 0 {
 		builder = builder.WithObjects(objs...)
 	}

@@ -34,9 +34,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
-	backupv1alpha1 "github.com/openeverest/openeverest/api/v2/backup/v1alpha1"
-	commonv1alpha1 "github.com/openeverest/openeverest/api/v2/common/v1alpha1"
-	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	backupv1 "github.com/openeverest/openeverest/api/v2/backup/v1"
+	commonv1 "github.com/openeverest/openeverest/api/v2/common/v1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	s3class "github.com/openeverest/openeverest/backupstorageclasses/v2/s3"
 	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 
@@ -94,7 +94,7 @@ func buildBackupSpec(c *controller.Context) (*seaweedv1.BackupSpec, error) {
 	}
 	// Mirrors and schedules only for the storages on the cluster: the
 	// operator rejects ones that name a storage it does not have.
-	rendered := make([]corev1alpha1.InstanceBackupStorage, 0, len(cfg.Storages))
+	rendered := make([]oecorev1.InstanceBackupStorage, 0, len(cfg.Storages))
 	for _, entry := range cfg.Storages {
 		if _, ok := storages[entry.StorageRef.Name]; ok {
 			rendered = append(rendered, entry)
@@ -117,7 +117,7 @@ func buildBackupSpec(c *controller.Context) (*seaweedv1.BackupSpec, error) {
 // One continuous weed filer.backup Deployment per registered storage.
 // filerPath is always "/" so /.seaweedfs-operator/backups (and the rest
 // of the tree) is included. Off only when backup itself is off.
-func buildSeaweedDataMirrors(entries []corev1alpha1.InstanceBackupStorage) []seaweedv1.BackupMirrorSpec {
+func buildSeaweedDataMirrors(entries []oecorev1.InstanceBackupStorage) []seaweedv1.BackupMirrorSpec {
 	out := make([]seaweedv1.BackupMirrorSpec, 0, len(entries))
 	for _, entry := range entries {
 		out = append(out, seaweedv1.BackupMirrorSpec{
@@ -128,7 +128,7 @@ func buildSeaweedDataMirrors(entries []corev1alpha1.InstanceBackupStorage) []sea
 	return out
 }
 
-func buildSeaweedSchedules(entries []corev1alpha1.InstanceBackupStorage) ([]seaweedv1.BackupScheduleSpec, error) {
+func buildSeaweedSchedules(entries []oecorev1.InstanceBackupStorage) ([]seaweedv1.BackupScheduleSpec, error) {
 	var out []seaweedv1.BackupScheduleSpec
 	// schedule name -> storage that registered it
 	seen := make(map[string]string)
@@ -232,12 +232,12 @@ func validateScheduleCron(scheduleName, expr string) error {
 	return nil
 }
 
-func mapScheduleKeep(sched corev1alpha1.InstanceBackupSchedule) (int32, error) {
+func mapScheduleKeep(sched oecorev1.InstanceBackupSchedule) (int32, error) {
 	if sched.Retention == nil {
 		return 0, nil
 	}
 	switch sched.Retention.Type {
-	case corev1alpha1.BackupScheduleRetentionTypeCount:
+	case oecorev1.BackupScheduleRetentionTypeCount:
 		if sched.Retention.Count == nil {
 			return 0, &controller.BackupConfigError{
 				Reason:  "InvalidRetention",
@@ -245,7 +245,7 @@ func mapScheduleKeep(sched corev1alpha1.InstanceBackupSchedule) (int32, error) {
 			}
 		}
 		return *sched.Retention.Count, nil
-	case corev1alpha1.BackupScheduleRetentionTypeTime:
+	case oecorev1.BackupScheduleRetentionTypeTime:
 		return 0, &controller.BackupConfigError{
 			Reason: "UnsupportedRetention",
 			Message: fmt.Sprintf(
@@ -268,7 +268,7 @@ func mapScheduleKeep(sched corev1alpha1.InstanceBackupSchedule) (int32, error) {
 // cluster has nothing.
 func buildSeaweedStorages(
 	c *controller.Context,
-	entries []corev1alpha1.InstanceBackupStorage,
+	entries []oecorev1.InstanceBackupStorage,
 ) (map[string]seaweedv1.BackupStorageSpec, error) {
 	seen := make(map[string]struct{}, len(entries))
 	for _, entry := range entries {
@@ -337,7 +337,7 @@ func liveSeaweedStorages(c *controller.Context) (map[string]seaweedv1.BackupStor
 // writing under dir in its bucket. The sink reads the AWS_ACCESS_KEY_ID and
 // AWS_SECRET_ACCESS_KEY of the storage's Secret, and trusts the system store
 // only.
-func seaweedStorage(c *controller.Context, bs *backupv1alpha1.BackupStorage, dir string) (seaweedv1.BackupStorageSpec, error) {
+func seaweedStorage(c *controller.Context, bs *backupv1.BackupStorage, dir string) (seaweedv1.BackupStorageSpec, error) {
 	s3, _, err := openeverestcompat.BackupStorageS3(c, bs)
 	if err != nil {
 		return seaweedv1.BackupStorageSpec{}, err
@@ -468,7 +468,7 @@ const deletionPolicyDeleteUnsupported = "deletionPolicy Delete is not supported:
 // seaweedfs-operator scheduler owns those SeaweedBackups. OpenEverest inventory
 // mirrors operator keep: when a scheduled SeaweedBackup is gone, SyncBackup
 // deletes the mirrored Backup (Mirror-stamped, or previously observed).
-func (p *Provider) SyncBackup(c *controller.Context, backup *backupv1alpha1.Backup) (controller.BackupExecutionStatus, error) {
+func (p *Provider) SyncBackup(c *controller.Context, backup *backupv1.Backup) (controller.BackupExecutionStatus, error) {
 	l := log.FromContext(c.Context())
 	l.Info("Syncing backup", "name", backup.Name)
 
@@ -479,13 +479,13 @@ func (p *Provider) SyncBackup(c *controller.Context, backup *backupv1alpha1.Back
 		return observeSeaweedBackup(c, backup)
 	}
 
-	if backup.Status.State == backupv1alpha1.BackupStateSucceeded {
+	if backup.Status.State == backupv1.BackupStateSucceeded {
 		return preserveSucceededBackup(backup), nil
 	}
 
 	if err := requireRetainDeletionPolicy(backup); err != nil {
 		return controller.BackupExecutionStatus{
-			State:   backupv1alpha1.BackupStateFailed,
+			State:   backupv1.BackupStateFailed,
 			Message: err.Error(),
 		}, nil
 	}
@@ -493,7 +493,7 @@ func (p *Provider) SyncBackup(c *controller.Context, backup *backupv1alpha1.Back
 	storageName := backup.Spec.StorageRef.Name
 	if msg := permanentStorageMisconfig(c, storageName); msg != "" {
 		return controller.BackupExecutionStatus{
-			State:   backupv1alpha1.BackupStateFailed,
+			State:   backupv1.BackupStateFailed,
 			Message: msg,
 		}, nil
 	}
@@ -502,7 +502,7 @@ func (p *Provider) SyncBackup(c *controller.Context, backup *backupv1alpha1.Back
 	if err := c.Get(sw, c.Name()); err != nil {
 		if apierrors.IsNotFound(err) {
 			return controller.BackupExecutionStatus{
-				State:   backupv1alpha1.BackupStatePending,
+				State:   backupv1.BackupStatePending,
 				Message: "Waiting for Seaweed cluster to exist",
 			}, nil
 		}
@@ -511,13 +511,13 @@ func (p *Provider) SyncBackup(c *controller.Context, backup *backupv1alpha1.Back
 
 	if sw.Spec.Backup == nil {
 		return controller.BackupExecutionStatus{
-			State:   backupv1alpha1.BackupStatePending,
+			State:   backupv1.BackupStatePending,
 			Message: "Waiting for backup storages to be registered on Seaweed cluster",
 		}, nil
 	}
 	if _, ok := sw.Spec.Backup.Storages[storageName]; !ok {
 		return controller.BackupExecutionStatus{
-			State:   backupv1alpha1.BackupStatePending,
+			State:   backupv1.BackupStatePending,
 			Message: fmt.Sprintf("Waiting for storage %q to be registered on Seaweed cluster", storageName),
 		}, nil
 	}
@@ -525,7 +525,7 @@ func (p *Provider) SyncBackup(c *controller.Context, backup *backupv1alpha1.Back
 	params, err := decodeBackupParameters(backup.Spec.Parameters)
 	if err != nil {
 		return controller.BackupExecutionStatus{
-			State:   backupv1alpha1.BackupStateFailed,
+			State:   backupv1.BackupStateFailed,
 			Message: err.Error(),
 		}, nil
 	}
@@ -535,7 +535,7 @@ func (p *Provider) SyncBackup(c *controller.Context, backup *backupv1alpha1.Back
 	}
 	if !validFilerPath(filerPath) {
 		return controller.BackupExecutionStatus{
-			State:   backupv1alpha1.BackupStateFailed,
+			State:   backupv1.BackupStateFailed,
 			Message: fmt.Sprintf("invalid filerPath %q: must be an absolute, clean path of [A-Za-z0-9._/-]", filerPath),
 		}, nil
 	}
@@ -543,7 +543,7 @@ func (p *Provider) SyncBackup(c *controller.Context, backup *backupv1alpha1.Back
 	sbName, err := seaweedBackupName(backup)
 	if err != nil {
 		return controller.BackupExecutionStatus{
-			State:   backupv1alpha1.BackupStateFailed,
+			State:   backupv1.BackupStateFailed,
 			Message: err.Error(),
 		}, nil
 	}
@@ -573,7 +573,7 @@ func (p *Provider) SyncBackup(c *controller.Context, backup *backupv1alpha1.Back
 // seaweedBackupName returns the SeaweedBackup object name for this Backup.
 // Prefer status.operatorBackupRef.name once set so Sync/Cleanup stay stable;
 // otherwise derive "<truncated-name>-<uid[:8]>".
-func seaweedBackupName(backup *backupv1alpha1.Backup) (string, error) {
+func seaweedBackupName(backup *backupv1.Backup) (string, error) {
 	if backup.Status.OperatorBackupRef != nil && backup.Status.OperatorBackupRef.Name != "" {
 		return backup.Status.OperatorBackupRef.Name, nil
 	}
@@ -616,7 +616,7 @@ func validFilerPath(p string) bool {
 
 // observeSeaweedBackup maps status for a scheduler-created SeaweedBackup
 // without creating or mutating the operator object.
-func observeSeaweedBackup(c *controller.Context, backup *backupv1alpha1.Backup) (controller.BackupExecutionStatus, error) {
+func observeSeaweedBackup(c *controller.Context, backup *backupv1.Backup) (controller.BackupExecutionStatus, error) {
 	sb := &seaweedv1.SeaweedBackup{}
 	if err := c.Get(sb, backup.Name); err != nil {
 		if apierrors.IsNotFound(err) {
@@ -625,12 +625,12 @@ func observeSeaweedBackup(c *controller.Context, backup *backupv1alpha1.Backup) 
 					return controller.BackupExecutionStatus{}, fmt.Errorf("delete pruned scheduled Backup: %w", err)
 				}
 				return controller.BackupExecutionStatus{
-					State:   backupv1alpha1.BackupStatePending,
+					State:   backupv1.BackupStatePending,
 					Message: fmt.Sprintf("SeaweedBackup %q gone; deleting mirrored Backup", backup.Name),
 				}, nil
 			}
 			return controller.BackupExecutionStatus{
-				State:   backupv1alpha1.BackupStatePending,
+				State:   backupv1.BackupStatePending,
 				Message: fmt.Sprintf("Waiting for scheduled SeaweedBackup %q", backup.Name),
 			}, nil
 		}
@@ -643,7 +643,7 @@ func observeSeaweedBackup(c *controller.Context, backup *backupv1alpha1.Backup) 
 	return mapSeaweedBackupStatus(sb), nil
 }
 
-func shouldDeleteOrphanedScheduledBackup(backup *backupv1alpha1.Backup) bool {
+func shouldDeleteOrphanedScheduledBackup(backup *backupv1.Backup) bool {
 	if isMirroredScheduledBackup(backup) {
 		return true
 	}
@@ -651,20 +651,20 @@ func shouldDeleteOrphanedScheduledBackup(backup *backupv1alpha1.Backup) bool {
 		return true
 	}
 	switch backup.Status.State {
-	case backupv1alpha1.BackupStateSucceeded, backupv1alpha1.BackupStateFailed, backupv1alpha1.BackupStateRunning:
+	case backupv1.BackupStateSucceeded, backupv1.BackupStateFailed, backupv1.BackupStateRunning:
 		return true
 	default:
 		return false
 	}
 }
 
-func isMirroredScheduledBackup(backup *backupv1alpha1.Backup) bool {
+func isMirroredScheduledBackup(backup *backupv1.Backup) bool {
 	return backup.Labels[mirroredFromLabel] == mirroredFromSeaweedBackup
 }
 
 // ensureSeaweedBackupOwnedBy sets Backup as controller of SeaweedBackup when
 // missing, so WatchOwned routes operator events to the mirrored Backup.
-func ensureSeaweedBackupOwnedBy(c *controller.Context, backup *backupv1alpha1.Backup, sb *seaweedv1.SeaweedBackup) error {
+func ensureSeaweedBackupOwnedBy(c *controller.Context, backup *backupv1.Backup, sb *seaweedv1.SeaweedBackup) error {
 	if metav1.IsControlledBy(sb, backup) {
 		return nil
 	}
@@ -687,7 +687,7 @@ func (p *Provider) OperatorBackupType() client.Object {
 // carry LabelBackupSchedule; on-demand ones (created by SyncBackup) do not and
 // are skipped. Mirrored Backups use deletionPolicy Retain — Delete would claim
 // to purge filer.meta.gz, which this provider does not do.
-func (p *Provider) Mirror(ctx context.Context, c client.Client, obj client.Object) (*backupv1alpha1.Backup, error) {
+func (p *Provider) Mirror(ctx context.Context, c client.Client, obj client.Object) (*backupv1.Backup, error) {
 	sb, ok := obj.(*seaweedv1.SeaweedBackup)
 	if !ok {
 		return nil, nil
@@ -698,7 +698,7 @@ func (p *Provider) Mirror(ctx context.Context, c client.Client, obj client.Objec
 		return nil, nil
 	}
 
-	instance := &corev1alpha1.Instance{}
+	instance := &oecorev1.Instance{}
 	if err := c.Get(ctx, client.ObjectKey{Namespace: sb.Namespace, Name: sb.Spec.ClusterName}, instance); err != nil {
 		if apierrors.IsNotFound(err) {
 			return nil, nil
@@ -712,7 +712,7 @@ func (p *Provider) Mirror(ctx context.Context, c client.Client, obj client.Objec
 		return nil, nil
 	}
 
-	return &backupv1alpha1.Backup{
+	return &backupv1.Backup{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      sb.Name,
 			Namespace: sb.Namespace,
@@ -720,22 +720,22 @@ func (p *Provider) Mirror(ctx context.Context, c client.Client, obj client.Objec
 				mirroredFromLabel: mirroredFromSeaweedBackup,
 			},
 		},
-		Spec: backupv1alpha1.BackupSpec{
-			Origin: backupv1alpha1.BackupOrigin{
-				Type:        backupv1alpha1.BackupOriginTypeInstance,
-				InstanceRef: &commonv1alpha1.ObjectRef{Name: sb.Spec.ClusterName},
+		Spec: backupv1.BackupSpec{
+			Origin: backupv1.BackupOrigin{
+				Type:        backupv1.BackupOriginTypeInstance,
+				InstanceRef: &commonv1.ObjectRef{Name: sb.Spec.ClusterName},
 			},
-			ClassRef:       commonv1alpha1.ObjectRef{Name: instance.Spec.Backup.ClassRef.Name},
-			StorageRef:     commonv1alpha1.ObjectRef{Name: sb.Spec.StorageName},
+			ClassRef:       commonv1.ObjectRef{Name: instance.Spec.Backup.ClassRef.Name},
+			StorageRef:     commonv1.ObjectRef{Name: sb.Spec.StorageName},
 			ScheduleName:   scheduleName,
-			DeletionPolicy: backupv1alpha1.BackupDeletionPolicyRetain,
+			DeletionPolicy: backupv1.BackupDeletionPolicyRetain,
 		},
 	}, nil
 }
 
-func preserveSucceededBackup(backup *backupv1alpha1.Backup) controller.BackupExecutionStatus {
+func preserveSucceededBackup(backup *backupv1.Backup) controller.BackupExecutionStatus {
 	exec := controller.BackupExecutionStatus{
-		State:       backupv1alpha1.BackupStateSucceeded,
+		State:       backupv1.BackupStateSucceeded,
 		StartedAt:   backup.Status.StartedAt,
 		CompletedAt: backup.Status.CompletedAt,
 		Message:     backup.Status.Message,
@@ -757,26 +757,26 @@ func mapSeaweedBackupStatus(sb *seaweedv1.SeaweedBackup) controller.BackupExecut
 		OperatorBackupRef: &ref,
 		StartedAt:         sb.Status.StartTime,
 		CompletedAt:       sb.Status.CompletionTime,
-		State:             backupv1alpha1.BackupStatePending,
+		State:             backupv1.BackupStatePending,
 	}
 	switch sb.Status.Phase {
 	case seaweedv1.BackupPhaseCompleted:
-		exec.State = backupv1alpha1.BackupStateSucceeded
+		exec.State = backupv1.BackupStateSucceeded
 	case seaweedv1.BackupPhaseRunning:
-		exec.State = backupv1alpha1.BackupStateRunning
+		exec.State = backupv1.BackupStateRunning
 	case seaweedv1.BackupPhaseFailed:
-		exec.State = backupv1alpha1.BackupStateFailed
+		exec.State = backupv1.BackupStateFailed
 		exec.Message = failedBackupMessage(sb)
 	case seaweedv1.BackupPhasePending, "":
-		exec.State = backupv1alpha1.BackupStatePending
+		exec.State = backupv1.BackupStatePending
 	default:
-		exec.State = backupv1alpha1.BackupStatePending
+		exec.State = backupv1.BackupStatePending
 	}
 	return exec
 }
 
-func seaweedBackupRef(name string) commonv1alpha1.TypedObjectRef {
-	return commonv1alpha1.TypedObjectRef{
+func seaweedBackupRef(name string) commonv1.TypedObjectRef {
+	return commonv1.TypedObjectRef{
 		Group: seaweedv1.GroupVersion.Group,
 		Kind:  seaweedBackupKind,
 		Name:  name,
@@ -805,12 +805,12 @@ func decodeBackupParameters(raw *runtime.RawExtension) (seaweedfsfilermeta.Seawe
 
 // SyncRestore is not implemented yet. Return Failed so Restore CRs do not
 // sit in Pending and requeue forever.
-func (p *Provider) SyncRestore(c *controller.Context, restore *backupv1alpha1.Restore) (controller.RestoreExecutionStatus, error) {
+func (p *Provider) SyncRestore(c *controller.Context, restore *backupv1.Restore) (controller.RestoreExecutionStatus, error) {
 	l := log.FromContext(c.Context())
 	l.Info("Syncing restore", "name", restore.Name)
 
 	return controller.RestoreExecutionStatus{
-		State:   backupv1alpha1.RestoreStateFailed,
+		State:   backupv1.RestoreStateFailed,
 		Message: "restore is not implemented for " + backupClassName,
 	}, nil
 }
@@ -819,7 +819,7 @@ func (p *Provider) SyncRestore(c *controller.Context, restore *backupv1alpha1.Re
 // implemented, so deletionPolicy Delete only removes the operator CR (catalog
 // left behind). Look up the CR via status.operatorBackupRef.name (UID-derived).
 // Return true when fully gone.
-func (p *Provider) CleanupBackup(c *controller.Context, backup *backupv1alpha1.Backup) (bool, error) {
+func (p *Provider) CleanupBackup(c *controller.Context, backup *backupv1.Backup) (bool, error) {
 	l := log.FromContext(c.Context())
 	l.Info("Cleaning up backup", "name", backup.Name)
 
@@ -851,15 +851,15 @@ func (p *Provider) CleanupBackup(c *controller.Context, backup *backupv1alpha1.B
 
 // CleanupRestore has nothing to delete until SyncRestore creates a
 // SeaweedRestore. Return true so the Restore finalizer can be removed.
-func (p *Provider) CleanupRestore(c *controller.Context, restore *backupv1alpha1.Restore) (bool, error) {
+func (p *Provider) CleanupRestore(c *controller.Context, restore *backupv1.Restore) (bool, error) {
 	l := log.FromContext(c.Context())
 	l.Info("Cleaning up restore", "name", restore.Name)
 
 	return true, nil
 }
 
-func requireRetainDeletionPolicy(backup *backupv1alpha1.Backup) error {
-	if backup.Spec.DeletionPolicy == backupv1alpha1.BackupDeletionPolicyRetain {
+func requireRetainDeletionPolicy(backup *backupv1.Backup) error {
+	if backup.Spec.DeletionPolicy == backupv1.BackupDeletionPolicyRetain {
 		return nil
 	}
 	return fmt.Errorf("%s", deletionPolicyDeleteUnsupported)

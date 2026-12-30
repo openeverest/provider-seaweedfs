@@ -24,7 +24,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 )
@@ -45,8 +45,8 @@ func decodeS3IdentitiesConfig(t *testing.T, secret *corev1.Secret) s3IdentitiesC
 
 // handedOverTo is the owner reference that hands a Secret the user created
 // over to the Instance: Apply only writes objects the Instance controls.
-func handedOverTo(instance *corev1alpha1.Instance) []metav1.OwnerReference {
-	return []metav1.OwnerReference{*metav1.NewControllerRef(instance, corev1alpha1.GroupVersion.WithKind("Instance"))}
+func handedOverTo(instance *oecorev1.Instance) []metav1.OwnerReference {
+	return []metav1.OwnerReference{*metav1.NewControllerRef(instance, oecorev1.GroupVersion.WithKind("Instance"))}
 }
 
 func TestSyncS3Auth(t *testing.T) {

@@ -28,7 +28,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 	"github.com/openeverest/openeverest/provider-runtime/v2/controller/validationtest"
 
@@ -97,7 +97,7 @@ func TestValidateFixtures(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.fixture+" from "+tt.old, func(t *testing.T) {
 			t.Parallel()
-			var old *corev1alpha1.Instance
+			var old *oecorev1.Instance
 			if tt.old != "" {
 				old = validationtest.Load(t, tt.old)
 			}
@@ -138,7 +138,7 @@ func TestValidateInstanceName(t *testing.T) {
 }
 
 func TestValidateStorageClasses(t *testing.T) {
-	withClass := func(class string) map[string]corev1alpha1.ComponentSpec {
+	withClass := func(class string) map[string]oecorev1.ComponentSpec {
 		c := validComponents()
 		volume := c[common.ComponentVolume]
 		volume.Storage.StorageClass = pointer.ToString(class)
@@ -203,14 +203,14 @@ func validateAll(c *controller.Context) error {
 	return errs.ToAggregate()
 }
 
-func newValidateContext(t *testing.T, name string, components map[string]corev1alpha1.ComponentSpec, extras ...client.Object) *controller.Context {
+func newValidateContext(t *testing.T, name string, components map[string]oecorev1.ComponentSpec, extras ...client.Object) *controller.Context {
 	t.Helper()
-	instance := &corev1alpha1.Instance{
+	instance := &oecorev1.Instance{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: "default"},
-		Spec:       corev1alpha1.InstanceSpec{Components: components},
+		Spec:       oecorev1.InstanceSpec{Components: components},
 	}
 	scheme := runtime.NewScheme()
-	require.NoError(t, corev1alpha1.AddToScheme(scheme))
+	require.NoError(t, oecorev1.AddToScheme(scheme))
 	require.NoError(t, seaweedv1.AddToScheme(scheme))
 	objs := append([]client.Object{instance}, extras...)
 	cl := fake.NewClientBuilder().WithScheme(scheme).WithObjects(objs...).Build()

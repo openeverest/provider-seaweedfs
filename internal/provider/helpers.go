@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"maps"
 
-	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 	corev1 "k8s.io/api/core/v1"
 )
 
 // OpenEverest exposes Type, Annotations, and LoadBalancerSourceRanges.
 // Only S3 supports service exposure today. LoadBalancerSourceRanges has no operator field, so it is rejected.
-func validateService(component string, svc *corev1alpha1.Service) error {
+func validateService(component string, svc *oecorev1.Service) error {
 	if svc == nil {
 		return nil
 	}
@@ -35,7 +35,7 @@ func validateService(component string, svc *corev1alpha1.Service) error {
 // validateNoService rejects non-default service exposure on components that
 // do not support it. Only S3 can be exposed today; other components silently
 // ignore Service, which would mislead users into thinking they exposed something.
-func validateNoService(component string, comp corev1alpha1.ComponentSpec) error {
+func validateNoService(component string, comp oecorev1.ComponentSpec) error {
 	if !isDefaultInClusterService(comp.Service) {
 		return fmt.Errorf("%q component: service exposure is not supported, only s3 can be exposed", component)
 	}
@@ -44,7 +44,7 @@ func validateNoService(component string, comp corev1alpha1.ComponentSpec) error 
 
 // isDefaultInClusterService is true when the Instance service is unset or is
 // the no-op ClusterIP default (no annotations, no loadBalancerSourceRanges).
-func isDefaultInClusterService(svc *corev1alpha1.Service) bool {
+func isDefaultInClusterService(svc *oecorev1.Service) bool {
 	if svc == nil {
 		return true
 	}
@@ -63,7 +63,7 @@ func isDefaultInClusterService(svc *corev1alpha1.Service) bool {
 // Instance (or switching LoadBalancer -> ClusterIP) can leave stale cloud LB
 // annotations behind until they are cleaned up out-of-band.
 // Issue tracked here: https://github.com/seaweedfs/seaweedfs-operator/issues/403
-func buildServiceSpec(svc *corev1alpha1.Service) *seaweedv1.ServiceSpec {
+func buildServiceSpec(svc *oecorev1.Service) *seaweedv1.ServiceSpec {
 	if isDefaultInClusterService(svc) {
 		return nil
 	}
@@ -84,7 +84,7 @@ func buildServiceSpec(svc *corev1alpha1.Service) *seaweedv1.ServiceSpec {
 	return spec
 }
 
-func buildPersistenceSpec(storage *corev1alpha1.Storage) *seaweedv1.PersistenceSpec {
+func buildPersistenceSpec(storage *oecorev1.Storage) *seaweedv1.PersistenceSpec {
 	if storage == nil || storage.Size.IsZero() {
 		return nil
 	}

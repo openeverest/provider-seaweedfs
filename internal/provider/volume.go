@@ -18,7 +18,7 @@ import (
 	"fmt"
 	"maps"
 
-	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 	corev1 "k8s.io/api/core/v1"
 
@@ -26,7 +26,7 @@ import (
 	"github.com/openeverest/provider-seaweedfs/internal/common"
 )
 
-func validateVolume(comp corev1alpha1.ComponentSpec, present bool) error {
+func validateVolume(comp oecorev1.ComponentSpec, present bool) error {
 	if err := validateRequiredComponent(common.ComponentVolume, comp, present); err != nil {
 		return err
 	}
@@ -36,7 +36,7 @@ func validateVolume(comp corev1alpha1.ComponentSpec, present bool) error {
 	return validateNoService(common.ComponentVolume, comp)
 }
 
-func buildVolumeSpec(comp corev1alpha1.ComponentSpec, volumeCustomSpec components.VolumeCustomSpec) *seaweedv1.VolumeSpec {
+func buildVolumeSpec(comp oecorev1.ComponentSpec, volumeCustomSpec components.VolumeCustomSpec) *seaweedv1.VolumeSpec {
 	// Left unset, the operator passes -max=0 and each volume server derives
 	// its slot count from free disk space on every heartbeat, so slots follow
 	// the filesystem size, including after expansion, without a restart.

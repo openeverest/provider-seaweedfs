@@ -1,5 +1,5 @@
 # TLS off: plain HTTP S3.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: example
