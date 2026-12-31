@@ -50,7 +50,7 @@ spec:
       type: seaweedfs
       replicas: 1
       service:
-        serviceType: LoadBalancer   # or NodePort
+        type: LoadBalancer   # or NodePort
       # parameters:
       #   ingress:
       #     enabled: true
@@ -101,9 +101,12 @@ kubectl get secret seaweedfs-standalone-conn -o jsonpath='{.data.AWS_ACCESS_KEY_
 kubectl get secret seaweedfs-standalone-conn -o jsonpath='{.data.AWS_SECRET_ACCESS_KEY}' | base64 -d
 ```
 
-- **Bring your own keys:** create `<name>-s3-config` with `AWS_ACCESS_KEY_ID`
-  and `AWS_SECRET_ACCESS_KEY` before the Instance. The provider keeps them and
-  generates only what is missing.
+- **Bring your own keys:** set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`
+  in `<name>-s3-config` once the provider has created it, as for a rotation.
+  A Secret of that name created before the Instance is not taken over: the
+  Instance reports `ResourceNotControlled` until the Secret has an owner
+  reference to the Instance with `controller: true`. The provider keeps the
+  keys and generates only what is missing.
 - **Rotate:** edit either key in `<name>-s3-config`. The provider rewrites
   `s3.json` and the S3 gateway pods roll to pick it up. Deleting the Secret
   generates a new key pair the same way.
@@ -147,7 +150,7 @@ admin credentials and point a `BackupStorage` at the in-cluster endpoint. A
 directly, because it reads `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`:
 
 ```yaml
-apiVersion: backup.openeverest.io/v1alpha1
+apiVersion: backup.openeverest.io/v1
 kind: BackupStorage
 metadata:
   name: seaweedfs-backups

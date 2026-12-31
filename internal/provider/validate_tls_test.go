@@ -21,7 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"k8s.io/apimachinery/pkg/runtime"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 
 	"github.com/openeverest/provider-seaweedfs/internal/common"
 )
@@ -173,7 +173,7 @@ func TestValidateTLSParametersUpdate(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			old := instanceWithParams(tt.old)
 			if tt.name == "an Instance in the old shape migrates freely" {
-				old.Spec.Components = map[string]corev1alpha1.ComponentSpec{
+				old.Spec.Components = map[string]oecorev1.ComponentSpec{
 					common.ComponentS3: {Parameters: &runtime.RawExtension{Raw: []byte(`{"https":{"enabled":false}}`)}},
 				}
 			}
@@ -190,7 +190,7 @@ func TestValidateTLSParametersUpdate(t *testing.T) {
 
 func TestLegacyTLSPath(t *testing.T) {
 	inst := instanceWithParams("")
-	inst.Spec.Topology = &corev1alpha1.TopologySpec{
+	inst.Spec.Topology = &oecorev1.TopologySpec{
 		Type:       "standalone",
 		Parameters: &runtime.RawExtension{Raw: []byte(`{"tls":{"enabled":true}}`)},
 	}

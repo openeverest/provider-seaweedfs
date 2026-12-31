@@ -24,7 +24,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 
 	"github.com/openeverest/provider-seaweedfs/definition"
 	"github.com/openeverest/provider-seaweedfs/internal/common"
@@ -34,7 +34,7 @@ var tlsPath = field.NewPath("spec", "parameters", "tls")
 
 // validateTLSParameters checks spec.parameters.tls alone and, on an update,
 // against the old Instance. s3Ingress is whether the S3 Ingress is on.
-func validateTLSParameters(instance, old *corev1alpha1.Instance, s3Ingress bool) field.ErrorList {
+func validateTLSParameters(instance, old *oecorev1.Instance, s3Ingress bool) field.ErrorList {
 	params, err := decodeTLSParameters(instance)
 	if err != nil {
 		return field.ErrorList{field.Invalid(field.NewPath("spec", "parameters"), field.OmitValueType{}, err.Error())}
@@ -102,7 +102,7 @@ func validateTLSParameters(instance, old *corev1alpha1.Instance, s3Ingress bool)
 // legacyTLSPath returns where the Instance still has TLS in the fields
 // provider versions up to 0.3 read, or nil. The schema check rejects those
 // fields on a new object; an old object can still have them.
-func legacyTLSPath(instance *corev1alpha1.Instance) *field.Path {
+func legacyTLSPath(instance *oecorev1.Instance) *field.Path {
 	if instance.Spec.Topology != nil && hasKey(instance.Spec.Topology.Parameters, "tls") {
 		return field.NewPath("spec", "topology", "parameters", "tls")
 	}

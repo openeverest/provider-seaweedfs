@@ -1,5 +1,5 @@
 # weed s3 listens for gRPC on port+10000, so the S3 port is at most 55535.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: example

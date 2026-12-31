@@ -23,7 +23,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
 	"github.com/openeverest/provider-seaweedfs/definition/topologies/standalone"

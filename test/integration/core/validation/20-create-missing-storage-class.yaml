@@ -1,6 +1,6 @@
 # The StorageClass is read from the cluster, so admission only warns about it:
 # it may be created after the Instance.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-storage-class

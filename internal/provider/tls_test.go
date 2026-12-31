@@ -26,7 +26,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
 	"github.com/openeverest/provider-seaweedfs/definition"
@@ -99,8 +99,8 @@ func TestS3CertificateSource(t *testing.T) {
 	assert.False(t, issuerSigns(definition.TLSParameters{Issuer: issuer, Mode: definition.TLSModeDisabled}))
 }
 
-func instanceWithParams(params string) *corev1alpha1.Instance {
-	inst := &corev1alpha1.Instance{ObjectMeta: metav1.ObjectMeta{Name: "sw", Namespace: "ns"}}
+func instanceWithParams(params string) *oecorev1.Instance {
+	inst := &oecorev1.Instance{ObjectMeta: metav1.ObjectMeta{Name: "sw", Namespace: "ns"}}
 	if params != "" {
 		inst.Spec.Parameters = &runtime.RawExtension{Raw: []byte(params)}
 	}

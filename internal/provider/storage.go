@@ -20,8 +20,8 @@ import (
 	"strconv"
 	"strings"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -77,7 +77,7 @@ func validateStorageExpansion(c *controller.Context, sw *seaweedv1.Seaweed) (fie
 // checked against the applied Seaweed cluster in ValidateReferences: the
 // stored Instance holds the desired size, which may never have been applied,
 // and rolling back such a change must stay possible.
-func validateStorageChanges(old, instance *corev1alpha1.Instance) field.ErrorList {
+func validateStorageChanges(old, instance *oecorev1.Instance) field.ErrorList {
 	master, found := instance.Spec.Components[common.ComponentMaster]
 	if !found {
 		return nil
@@ -97,7 +97,7 @@ func validateStorageChanges(old, instance *corev1alpha1.Instance) field.ErrorLis
 // whether the size grows. A class change emits VolumeClaimTemplatesMismatch
 // and leaves the PVCs unchanged. Adding master persistence deletes and
 // recreates the master StatefulSet. A shrink is ignored by the operator.
-func storageChange(path *field.Path, component string, comp corev1alpha1.ComponentSpec, applied componentStorage, hasApplied bool) (bool, *field.Error) {
+func storageChange(path *field.Path, component string, comp oecorev1.ComponentSpec, applied componentStorage, hasApplied bool) (bool, *field.Error) {
 	if !hasApplied {
 		// Volume and filer always have a claim. Master persistence is
 		// optional, turning it on later makes the operator delete the
@@ -128,7 +128,7 @@ func storageChange(path *field.Path, component string, comp corev1alpha1.Compone
 	return true, nil
 }
 
-func specStorage(comp corev1alpha1.ComponentSpec) (componentStorage, bool) {
+func specStorage(comp oecorev1.ComponentSpec) (componentStorage, bool) {
 	if comp.Storage == nil || comp.Storage.Size.IsZero() {
 		return componentStorage{}, false
 	}
@@ -200,7 +200,7 @@ func storageExpansionStatus(c *controller.Context, sw *seaweedv1.Seaweed) (*cont
 	status := controller.Progressing(strings.Join(append(blocked, waiting...), "; ")).
 		WithAvailable(controller.Available)
 	if len(waiting) > 0 {
-		status = status.WithOperation(corev1alpha1.ConditionStorageResizing, "VolumeExpansion", strings.Join(waiting, "; "))
+		status = status.WithOperation(oecorev1.ConditionStorageResizing, "VolumeExpansion", strings.Join(waiting, "; "))
 	}
 	if len(blocked) > 0 {
 		// Only a person can resize the class or move the claim.

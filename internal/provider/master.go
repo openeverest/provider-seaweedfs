@@ -21,14 +21,14 @@ import (
 	"regexp"
 
 	"github.com/AlekSi/pointer"
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
 	"github.com/openeverest/provider-seaweedfs/definition/components"
 	"github.com/openeverest/provider-seaweedfs/internal/common"
 )
 
-func validateRequiredComponent(name string, comp corev1alpha1.ComponentSpec, present bool) error {
+func validateRequiredComponent(name string, comp oecorev1.ComponentSpec, present bool) error {
 	if !present {
 		return fmt.Errorf("%q component is required", name)
 	}
@@ -41,7 +41,7 @@ func validateRequiredComponent(name string, comp corev1alpha1.ComponentSpec, pre
 	return validateSchedulingPolicy(name, comp.SchedulingPolicy)
 }
 
-func validateMaster(comp corev1alpha1.ComponentSpec, present bool) error {
+func validateMaster(comp oecorev1.ComponentSpec, present bool) error {
 	if err := validateRequiredComponent(common.ComponentMaster, comp, present); err != nil {
 		return err
 	}
@@ -90,7 +90,7 @@ func validateReplication(replication string, volumeServers int32) error {
 	return nil
 }
 
-func buildMasterSpec(comp corev1alpha1.ComponentSpec, masterCustomSpec components.MasterCustomSpec, replication string) *seaweedv1.MasterSpec {
+func buildMasterSpec(comp oecorev1.ComponentSpec, masterCustomSpec components.MasterCustomSpec, replication string) *seaweedv1.MasterSpec {
 	spec := &seaweedv1.MasterSpec{
 		Replicas:           *comp.Replicas,
 		VolumeSizeLimitMB:  pointer.ToInt32(DefaultMasterVolumeSizeLimitMB),

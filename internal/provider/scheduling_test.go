@@ -21,19 +21,19 @@ import (
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
 
-	commonv1alpha1 "github.com/openeverest/openeverest/v2/api/common/v1alpha1"
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
+	commonv1 "github.com/openeverest/openeverest/api/v2/common/v1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 
 	"github.com/openeverest/provider-seaweedfs/internal/common"
 )
 
 func TestValidateSchedulingPolicy(t *testing.T) {
 	require.NoError(t, validateSchedulingPolicy(common.ComponentMaster, nil))
-	require.NoError(t, validateSchedulingPolicy(common.ComponentMaster, &commonv1alpha1.SchedulingPolicy{
+	require.NoError(t, validateSchedulingPolicy(common.ComponentMaster, &commonv1.SchedulingPolicy{
 		TopologySpreadConstraints: &[]corev1.TopologySpreadConstraint{},
 	}))
 
-	err := validateSchedulingPolicy(common.ComponentMaster, &commonv1alpha1.SchedulingPolicy{
+	err := validateSchedulingPolicy(common.ComponentMaster, &commonv1.SchedulingPolicy{
 		TopologySpreadConstraints: &[]corev1.TopologySpreadConstraint{{
 			MaxSkew: 1, TopologyKey: corev1.LabelTopologyZone, WhenUnsatisfiable: corev1.ScheduleAnyway,
 		}},
@@ -42,7 +42,7 @@ func TestValidateSchedulingPolicy(t *testing.T) {
 	assert.Contains(t, err.Error(), "topologySpreadConstraints is not supported")
 }
 
-func withSchedulingPolicy(component string, policy *commonv1alpha1.SchedulingPolicy) map[string]corev1alpha1.ComponentSpec {
+func withSchedulingPolicy(component string, policy *commonv1.SchedulingPolicy) map[string]oecorev1.ComponentSpec {
 	comps := validComponents()
 	comp := comps[component]
 	comp.SchedulingPolicy = policy
@@ -75,7 +75,7 @@ func TestSyncScheduling(t *testing.T) {
 			},
 		}}
 		tolerations := []corev1.Toleration{{Key: "dedicated", Operator: corev1.TolerationOpEqual, Value: "storage", Effect: corev1.TaintEffectNoSchedule}}
-		instance := newSyncInstance(withSchedulingPolicy(common.ComponentVolume, &commonv1alpha1.SchedulingPolicy{
+		instance := newSyncInstance(withSchedulingPolicy(common.ComponentVolume, &commonv1.SchedulingPolicy{
 			SchedulerName: "custom-scheduler",
 			NodeSelector:  map[string]string{"pool": "storage"},
 			Affinity:      userAffinity,
@@ -96,7 +96,7 @@ func TestSyncScheduling(t *testing.T) {
 		_, sw := syncSeaweed(t, cl, instance)
 		require.NotNil(t, sw.Spec.Master.Affinity)
 
-		instance.Spec.Components = newSyncInstance(withSchedulingPolicy(common.ComponentMaster, &commonv1alpha1.SchedulingPolicy{
+		instance.Spec.Components = newSyncInstance(withSchedulingPolicy(common.ComponentMaster, &commonv1.SchedulingPolicy{
 			Affinity: &corev1.Affinity{},
 		})).Spec.Components
 		_, sw = syncSeaweed(t, cl, instance)

@@ -81,7 +81,7 @@ several capabilities are stubbed or not wired yet.
 | High availability | ⚠️ | Replica counts are passed through. Data copies follow `topology.parameters.replication` (`master.defaultReplication`); empty uses `001` with at least 2 volume servers, otherwise `000`. Placements that need another data center or rack are rejected. Two filers by default so S3 survives a filer restart or node failure; see [Filer high availability](docs/README.md#filer-high-availability) |
 | Disruption budgets | ✅ | One `PodDisruptionBudget` per component (`<name>-<component>-pdb`) with `maxUnavailable: 1` |
 | Custom configuration | ✅ | Master `masterVolumeSizeLimitMB` and `volumeGrowthCount`; topology `replication` and `volumeServerDiskCount`; volume `maxVolumeCounts` (automatic when unset); filer `maxMB`; S3 `port` / `domainName` / Ingress; JWT signing via `topology.parameters.securityConfig`. See [Volume slots and buckets](docs/README.md#volume-slots-and-buckets) |
-| S3 service exposure | ✅ | `spec.components.s3.service.serviceType`: ClusterIP, NodePort, or LoadBalancer. `loadBalancerService.sourceRanges` is rejected. Only S3 can be exposed |
+| S3 service exposure | ✅ | `spec.components.s3.service.type`: ClusterIP, NodePort, or LoadBalancer. `loadBalancerSourceRanges` is rejected. Only S3 can be exposed |
 | Admin UI | ✅ | Off unless `topology.parameters.admin.enabled` is true. Secret `<instance>-admin-credentials`, ClusterIP Service `<instance>-admin` port 23646; see [Usage](docs/README.md#usage) |
 | Monitoring | ✅ | OpenEverest monitoring contract via `spec.monitoring.destinations`; see [Monitoring](docs/README.md#monitoring) |
 | TLS | ✅ | `spec.parameters.tls` (`mode`, certificate source, `internalTLS`); see [TLS](docs/README.md#tls) |
@@ -179,7 +179,7 @@ kubectl get providers.core.openeverest.io seaweedfs
 Create an instance:
 
 ```yaml
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: seaweedfs-standalone

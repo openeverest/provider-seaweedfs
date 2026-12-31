@@ -1,4 +1,4 @@
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: test-seaweedfs
@@ -6,6 +6,6 @@ spec:
   components:
     s3:
       service:
-        serviceType: LoadBalancer
+        type: LoadBalancer
         annotations:
           test-annotation: test-value

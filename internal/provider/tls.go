@@ -24,8 +24,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
 	"github.com/openeverest/provider-seaweedfs/definition"
@@ -90,7 +90,7 @@ func tlsParameters(c *controller.Context) definition.TLSParameters {
 	return params
 }
 
-func decodeTLSParameters(instance *corev1alpha1.Instance) (definition.TLSParameters, error) {
+func decodeTLSParameters(instance *oecorev1.Instance) (definition.TLSParameters, error) {
 	if instance == nil || instance.Spec.Parameters == nil || len(instance.Spec.Parameters.Raw) == 0 {
 		return definition.TLSParameters{}, nil
 	}

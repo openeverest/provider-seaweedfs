@@ -66,11 +66,11 @@ spec:
       try:
         - delete:
             ref:
-              apiVersion: backup.openeverest.io/v1alpha1
+              apiVersion: backup.openeverest.io/v1
               kind: Backup
               name: backup-seaweedfs-nightly-20260101020000
         - wait:
-            apiVersion: backup.openeverest.io/v1alpha1
+            apiVersion: backup.openeverest.io/v1
             kind: Backup
             name: backup-seaweedfs-nightly-20260101020000
             for:
@@ -100,7 +100,7 @@ spec:
             for:
               deletion: {}
         - wait:
-            apiVersion: backup.openeverest.io/v1alpha1
+            apiVersion: backup.openeverest.io/v1
             kind: Backup
             name: backup-seaweedfs-nightly-20260101020000
             for:
@@ -110,7 +110,7 @@ spec:
       try:
         - delete:
             ref:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               name: backup-seaweedfs
         - wait:

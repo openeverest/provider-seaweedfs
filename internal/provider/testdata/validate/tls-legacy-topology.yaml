@@ -1,5 +1,5 @@
 # The shape provider versions up to 0.3 read: rejected with a migration hint.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: example

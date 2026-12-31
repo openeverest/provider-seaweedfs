@@ -1,5 +1,5 @@
 # Replication 001 keeps two copies, which needs two volume servers.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: example

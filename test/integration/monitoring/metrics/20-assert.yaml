@@ -1,5 +1,5 @@
 # One endpoint per Instance component with a ready pod, on its named port.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: metrics-seaweedfs

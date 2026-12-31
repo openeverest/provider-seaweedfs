@@ -1,5 +1,9 @@
 name: seaweedfs
 
+# The topology an Instance without spec.topology.type runs as, and the one
+# everestctl and the UI pre-select. It is the provider's only topology.
+defaultTopology: standalone
+
 components:
   master:
     type: seaweedfs

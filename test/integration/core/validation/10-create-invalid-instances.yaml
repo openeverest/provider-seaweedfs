@@ -1,5 +1,5 @@
 # Each Instance below breaks exactly one provider validation rule.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-even-master-replicas
@@ -24,7 +24,7 @@ spec:
       type: seaweedfs
       replicas: 1
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-volume-no-storage
@@ -47,7 +47,7 @@ spec:
       type: seaweedfs
       replicas: 1
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-filer-no-storage
@@ -70,7 +70,7 @@ spec:
       type: seaweedfs
       replicas: 1
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-missing-s3
@@ -92,7 +92,7 @@ spec:
       storage:
         size: 1Gi
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-master-exposed
@@ -104,7 +104,7 @@ spec:
       type: seaweedfs
       replicas: 1
       service:
-        serviceType: NodePort
+        type: NodePort
     volume:
       type: seaweedfs
       replicas: 1
@@ -119,7 +119,7 @@ spec:
       type: seaweedfs
       replicas: 1
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-s3-source-ranges
@@ -144,12 +144,11 @@ spec:
       type: seaweedfs
       replicas: 1
       service:
-        serviceType: LoadBalancer
-        loadBalancerService:
-          sourceRanges:
-            - 10.0.0.0/8
+        type: LoadBalancer
+        loadBalancerSourceRanges:
+          - 10.0.0.0/8
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-s3-port
@@ -176,7 +175,7 @@ spec:
       parameters:
         port: 60000
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-s3-domain-name
@@ -203,7 +202,7 @@ spec:
       parameters:
         domainName: Not_A_Domain
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-volume-server-disk-count
@@ -232,7 +231,7 @@ spec:
       type: seaweedfs
       replicas: 1
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-topology-spread
@@ -262,7 +261,7 @@ spec:
       type: seaweedfs
       replicas: 1
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-s3-ingress-no-host
@@ -290,7 +289,7 @@ spec:
         ingress:
           enabled: true
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-s3-ingress-host
@@ -319,7 +318,7 @@ spec:
           enabled: true
           host: Not_A_Host
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-s3-ingress-tls-no-secret
@@ -350,7 +349,7 @@ spec:
           tls:
             verifyTLS: false
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-tls-issuer-kind
@@ -383,7 +382,7 @@ spec:
       type: seaweedfs
       replicas: 1
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: 1invalid-name
@@ -408,7 +407,7 @@ spec:
       type: seaweedfs
       replicas: 1
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-name-length-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
@@ -433,7 +432,7 @@ spec:
       type: seaweedfs
       replicas: 1
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-replication-copies
@@ -462,7 +461,7 @@ spec:
       type: seaweedfs
       replicas: 1
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-replication-format
@@ -492,7 +491,7 @@ spec:
       replicas: 1
 ---
 # More than one filer needs SeaweedFS 4.48 or newer.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-filers-on-4-47
@@ -519,7 +518,7 @@ spec:
       replicas: 1
 ---
 # The S3 gateway cannot listen on the metrics port, which every component serves.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-s3-port-metrics
@@ -546,7 +545,7 @@ spec:
       parameters:
         port: 9327
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-tls-require-ingress
@@ -580,7 +579,7 @@ spec:
           enabled: true
           host: s3.example.com
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-tls-issuer-unused
@@ -612,7 +611,7 @@ spec:
       type: seaweedfs
       replicas: 1
 ---
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-tls-legacy-https

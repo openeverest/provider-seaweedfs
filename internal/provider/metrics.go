@@ -25,8 +25,8 @@ import (
 	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
@@ -80,13 +80,13 @@ func applyMetricsPorts(sw *seaweedv1.Seaweed) {
 // spec and one of its pods is ready, and stays published while later changes
 // roll the pods. Monitoring extensions turn the endpoints into scrape
 // objects; other scrapers can read them from the Instance status.
-func (p *Provider) MonitoringSources(c *controller.Context) (*corev1alpha1.MonitoringSources, error) {
+func (p *Provider) MonitoringSources(c *controller.Context) (*oecorev1.MonitoringSources, error) {
 	sw := &seaweedv1.Seaweed{}
 	found, err := c.Exists(sw, c.Name())
 	if err != nil {
 		return nil, fmt.Errorf("get Seaweed cluster: %w", err)
 	}
-	sources := &corev1alpha1.MonitoringSources{}
+	sources := &oecorev1.MonitoringSources{}
 	if !found {
 		return sources, nil
 	}
@@ -94,7 +94,7 @@ func (p *Provider) MonitoringSources(c *controller.Context) (*corev1alpha1.Monit
 		if !servesMetrics(sw, component) {
 			continue
 		}
-		sources.Metrics = append(sources.Metrics, corev1alpha1.MetricsEndpoint{
+		sources.Metrics = append(sources.Metrics, oecorev1.MetricsEndpoint{
 			Component: component,
 			PodSelector: map[string]string{
 				controller.InstanceLabel:  c.Name(),
@@ -149,7 +149,7 @@ func validateMetricsPort(s3 components.S3CustomSpec) error {
 
 // metricsWarnings reports the deprecated metrics parameter: it has no effect,
 // and metrics are collected through spec.monitoring.destinations.
-func metricsWarnings(instance *corev1alpha1.Instance) []string {
+func metricsWarnings(instance *oecorev1.Instance) []string {
 	if instance.Spec.Topology == nil {
 		return nil
 	}

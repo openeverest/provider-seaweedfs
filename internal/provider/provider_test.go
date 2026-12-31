@@ -32,11 +32,11 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	commonv1alpha1 "github.com/openeverest/openeverest/v2/api/common/v1alpha1"
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/contract"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller/validationtest"
+	commonv1 "github.com/openeverest/openeverest/api/v2/common/v1"
+	"github.com/openeverest/openeverest/api/v2/contract"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller/validationtest"
 
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
@@ -48,7 +48,7 @@ import (
 func TestValidateRequiredComponent(t *testing.T) {
 	tests := []struct {
 		name      string
-		comp      corev1alpha1.ComponentSpec
+		comp      oecorev1.ComponentSpec
 		present   bool
 		expectErr string
 	}{
@@ -59,19 +59,19 @@ func TestValidateRequiredComponent(t *testing.T) {
 		},
 		{
 			name:      "missing replicas",
-			comp:      corev1alpha1.ComponentSpec{},
+			comp:      oecorev1.ComponentSpec{},
 			present:   true,
 			expectErr: "replicas is required",
 		},
 		{
 			name:      "zero replicas",
-			comp:      corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(0)},
+			comp:      oecorev1.ComponentSpec{Replicas: pointer.ToInt32(0)},
 			present:   true,
 			expectErr: "replicas must be at least 1",
 		},
 		{
 			name:    "valid",
-			comp:    corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)},
+			comp:    oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)},
 			present: true,
 		},
 	}
@@ -92,7 +92,7 @@ func TestValidateRequiredComponent(t *testing.T) {
 func TestValidateMaster(t *testing.T) {
 	tests := []struct {
 		name      string
-		comp      corev1alpha1.ComponentSpec
+		comp      oecorev1.ComponentSpec
 		present   bool
 		expectErr string
 	}{
@@ -103,20 +103,20 @@ func TestValidateMaster(t *testing.T) {
 		},
 		{
 			name:      "even replicas",
-			comp:      corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(2)},
+			comp:      oecorev1.ComponentSpec{Replicas: pointer.ToInt32(2)},
 			present:   true,
 			expectErr: "must be odd",
 		},
 		{
 			name:    "odd replicas",
-			comp:    corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(3)},
+			comp:    oecorev1.ComponentSpec{Replicas: pointer.ToInt32(3)},
 			present: true,
 		},
 		{
 			name: "rejects non-default service",
-			comp: corev1alpha1.ComponentSpec{
+			comp: oecorev1.ComponentSpec{
 				Replicas: pointer.ToInt32(1),
-				Service:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeNodePort},
+				Service:  &oecorev1.Service{Type: corev1.ServiceTypeNodePort},
 			},
 			present:   true,
 			expectErr: "service exposure is not supported",
@@ -139,7 +139,7 @@ func TestValidateMaster(t *testing.T) {
 func TestValidateVolume(t *testing.T) {
 	tests := []struct {
 		name      string
-		comp      corev1alpha1.ComponentSpec
+		comp      oecorev1.ComponentSpec
 		present   bool
 		expectErr string
 	}{
@@ -150,33 +150,33 @@ func TestValidateVolume(t *testing.T) {
 		},
 		{
 			name:      "missing storage",
-			comp:      corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)},
+			comp:      oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)},
 			present:   true,
 			expectErr: "storage.size is required",
 		},
 		{
 			name: "zero storage size",
-			comp: corev1alpha1.ComponentSpec{
+			comp: oecorev1.ComponentSpec{
 				Replicas: pointer.ToInt32(1),
-				Storage:  &corev1alpha1.Storage{},
+				Storage:  &oecorev1.Storage{},
 			},
 			present:   true,
 			expectErr: "storage.size is required",
 		},
 		{
 			name: "valid",
-			comp: corev1alpha1.ComponentSpec{
+			comp: oecorev1.ComponentSpec{
 				Replicas: pointer.ToInt32(1),
-				Storage:  &corev1alpha1.Storage{Size: resource.MustParse("10Gi")},
+				Storage:  &oecorev1.Storage{Size: resource.MustParse("10Gi")},
 			},
 			present: true,
 		},
 		{
 			name: "rejects non-default service",
-			comp: corev1alpha1.ComponentSpec{
+			comp: oecorev1.ComponentSpec{
 				Replicas: pointer.ToInt32(1),
-				Storage:  &corev1alpha1.Storage{Size: resource.MustParse("10Gi")},
-				Service:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeLoadBalancer},
+				Storage:  &oecorev1.Storage{Size: resource.MustParse("10Gi")},
+				Service:  &oecorev1.Service{Type: corev1.ServiceTypeLoadBalancer},
 			},
 			present:   true,
 			expectErr: "service exposure is not supported",
@@ -199,61 +199,45 @@ func TestValidateVolume(t *testing.T) {
 func TestValidateService(t *testing.T) {
 	tests := []struct {
 		name      string
-		svc       *corev1alpha1.Service
+		svc       *oecorev1.Service
 		expectErr string
 	}{
 		{name: "nil service"},
-		{name: "empty service", svc: &corev1alpha1.Service{}},
+		{name: "empty service", svc: &oecorev1.Service{}},
 		{
 			name: "ClusterIP",
-			svc:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeClusterIP},
+			svc:  &oecorev1.Service{Type: corev1.ServiceTypeClusterIP},
 		},
 		{
 			name: "NodePort",
-			svc:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeNodePort},
+			svc:  &oecorev1.Service{Type: corev1.ServiceTypeNodePort},
 		},
 		{
 			name: "LoadBalancer",
-			svc:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeLoadBalancer},
-		},
-		{
-			name: "LoadBalancer with empty loadBalancerService",
-			svc: &corev1alpha1.Service{
-				ServiceType:         corev1.ServiceTypeLoadBalancer,
-				LoadBalancerService: &corev1alpha1.LoadBalancerService{},
-			},
-		},
-		{
-			name: "loadBalancerService with empty serviceType",
-			svc: &corev1alpha1.Service{
-				LoadBalancerService: &corev1alpha1.LoadBalancerService{},
-			},
-			expectErr: "loadBalancerService is only valid with serviceType LoadBalancer",
+			svc:  &oecorev1.Service{Type: corev1.ServiceTypeLoadBalancer},
 		},
 		{
 			name: "ExternalName unsupported",
-			svc: &corev1alpha1.Service{
-				ServiceType: corev1.ServiceTypeExternalName,
+			svc: &oecorev1.Service{
+				Type: corev1.ServiceTypeExternalName,
 			},
-			expectErr: "unsupported serviceType",
+			expectErr: "unsupported service type",
 		},
 		{
-			name: "loadBalancerService without LoadBalancer type",
-			svc: &corev1alpha1.Service{
-				ServiceType:         corev1.ServiceTypeClusterIP,
-				LoadBalancerService: &corev1alpha1.LoadBalancerService{},
+			name: "loadBalancerSourceRanges without LoadBalancer type",
+			svc: &oecorev1.Service{
+				Type:                     corev1.ServiceTypeClusterIP,
+				LoadBalancerSourceRanges: oecorev1.SourceRanges{"10.0.0.0/8"},
 			},
-			expectErr: "loadBalancerService is only valid with serviceType LoadBalancer",
+			expectErr: "loadBalancerSourceRanges is not supported",
 		},
 		{
-			name: "sourceRanges unsupported",
-			svc: &corev1alpha1.Service{
-				ServiceType: corev1.ServiceTypeLoadBalancer,
-				LoadBalancerService: &corev1alpha1.LoadBalancerService{
-					SourceRanges: corev1alpha1.SourceRanges{"10.0.0.0/8"},
-				},
+			name: "loadBalancerSourceRanges unsupported",
+			svc: &oecorev1.Service{
+				Type:                     corev1.ServiceTypeLoadBalancer,
+				LoadBalancerSourceRanges: oecorev1.SourceRanges{"10.0.0.0/8"},
 			},
-			expectErr: "sourceRanges is not supported",
+			expectErr: "loadBalancerSourceRanges is not supported",
 		},
 	}
 
@@ -276,13 +260,13 @@ func TestBuildServiceSpec(t *testing.T) {
 	})
 
 	t.Run("default ClusterIP leaves operator defaults", func(t *testing.T) {
-		assert.Nil(t, buildServiceSpec(&corev1alpha1.Service{}))
-		assert.Nil(t, buildServiceSpec(&corev1alpha1.Service{ServiceType: corev1.ServiceTypeClusterIP}))
+		assert.Nil(t, buildServiceSpec(&oecorev1.Service{}))
+		assert.Nil(t, buildServiceSpec(&oecorev1.Service{Type: corev1.ServiceTypeClusterIP}))
 	})
 
 	t.Run("ClusterIP with annotations is applied", func(t *testing.T) {
-		spec := buildServiceSpec(&corev1alpha1.Service{
-			ServiceType: corev1.ServiceTypeClusterIP,
+		spec := buildServiceSpec(&oecorev1.Service{
+			Type:        corev1.ServiceTypeClusterIP,
 			Annotations: map[string]string{"example.com/owner": "team-a"},
 		})
 		require.NotNil(t, spec)
@@ -291,15 +275,15 @@ func TestBuildServiceSpec(t *testing.T) {
 	})
 
 	t.Run("NodePort", func(t *testing.T) {
-		spec := buildServiceSpec(&corev1alpha1.Service{ServiceType: corev1.ServiceTypeNodePort})
+		spec := buildServiceSpec(&oecorev1.Service{Type: corev1.ServiceTypeNodePort})
 		require.NotNil(t, spec)
 		assert.Equal(t, corev1.ServiceTypeNodePort, spec.Type)
 		assert.Nil(t, spec.Annotations)
 	})
 
 	t.Run("LoadBalancer with annotations", func(t *testing.T) {
-		spec := buildServiceSpec(&corev1alpha1.Service{
-			ServiceType: corev1.ServiceTypeLoadBalancer,
+		spec := buildServiceSpec(&oecorev1.Service{
+			Type:        corev1.ServiceTypeLoadBalancer,
 			Annotations: map[string]string{"service.beta.kubernetes.io/aws-load-balancer-type": "nlb"},
 		})
 		require.NotNil(t, spec)
@@ -307,11 +291,8 @@ func TestBuildServiceSpec(t *testing.T) {
 		require.Equal(t, map[string]string{"service.beta.kubernetes.io/aws-load-balancer-type": "nlb"}, spec.Annotations)
 	})
 
-	t.Run("LoadBalancer with empty loadBalancerService still sets Type", func(t *testing.T) {
-		spec := buildServiceSpec(&corev1alpha1.Service{
-			ServiceType:         corev1.ServiceTypeLoadBalancer,
-			LoadBalancerService: &corev1alpha1.LoadBalancerService{},
-		})
+	t.Run("LoadBalancer without annotations still sets Type", func(t *testing.T) {
+		spec := buildServiceSpec(&oecorev1.Service{Type: corev1.ServiceTypeLoadBalancer})
 		require.NotNil(t, spec)
 		assert.Equal(t, corev1.ServiceTypeLoadBalancer, spec.Type)
 	})
@@ -357,7 +338,7 @@ func TestValidateReplication(t *testing.T) {
 
 func TestBuildMasterSpec(t *testing.T) {
 	t.Run("defaults when no custom spec", func(t *testing.T) {
-		spec := buildMasterSpec(corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(3)}, components.MasterCustomSpec{}, DefaultReplication)
+		spec := buildMasterSpec(oecorev1.ComponentSpec{Replicas: pointer.ToInt32(3)}, components.MasterCustomSpec{}, DefaultReplication)
 		require.NotNil(t, spec.VolumeSizeLimitMB)
 		assert.Equal(t, DefaultMasterVolumeSizeLimitMB, *spec.VolumeSizeLimitMB)
 		assert.Equal(t, int32(3), spec.Replicas)
@@ -371,7 +352,7 @@ func TestBuildMasterSpec(t *testing.T) {
 
 	t.Run("custom volume growth count overrides default", func(t *testing.T) {
 		spec := buildMasterSpec(
-			corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)},
+			oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)},
 			components.MasterCustomSpec{VolumeGrowthCount: pointer.ToInt32(6)},
 			DefaultReplication,
 		)
@@ -382,7 +363,7 @@ func TestBuildMasterSpec(t *testing.T) {
 	t.Run("config checksum annotation rolls masters on change", func(t *testing.T) {
 		build := func(count *int32) *seaweedv1.MasterSpec {
 			return buildMasterSpec(
-				corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(3)},
+				oecorev1.ComponentSpec{Replicas: pointer.ToInt32(3)},
 				components.MasterCustomSpec{VolumeGrowthCount: count},
 				DefaultReplication,
 			)
@@ -395,7 +376,7 @@ func TestBuildMasterSpec(t *testing.T) {
 
 	t.Run("custom volume size limit overrides default", func(t *testing.T) {
 		spec := buildMasterSpec(
-			corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)},
+			oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)},
 			components.MasterCustomSpec{MasterVolumeSizeLimitMB: pointer.ToInt32(2048)},
 			"000",
 		)
@@ -407,9 +388,9 @@ func TestBuildMasterSpec(t *testing.T) {
 
 	t.Run("storage enables persistence", func(t *testing.T) {
 		storageClass := "fast"
-		spec := buildMasterSpec(corev1alpha1.ComponentSpec{
+		spec := buildMasterSpec(oecorev1.ComponentSpec{
 			Replicas: pointer.ToInt32(1),
-			Storage: &corev1alpha1.Storage{
+			Storage: &oecorev1.Storage{
 				Size:         resource.MustParse("5Gi"),
 				StorageClass: &storageClass,
 			},
@@ -425,7 +406,7 @@ func TestBuildMasterSpec(t *testing.T) {
 func TestValidateFiler(t *testing.T) {
 	tests := []struct {
 		name      string
-		comp      corev1alpha1.ComponentSpec
+		comp      oecorev1.ComponentSpec
 		present   bool
 		expectErr string
 	}{
@@ -436,33 +417,33 @@ func TestValidateFiler(t *testing.T) {
 		},
 		{
 			name:      "missing storage",
-			comp:      corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)},
+			comp:      oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)},
 			present:   true,
 			expectErr: "storage.size is required",
 		},
 		{
 			name: "zero storage size",
-			comp: corev1alpha1.ComponentSpec{
+			comp: oecorev1.ComponentSpec{
 				Replicas: pointer.ToInt32(1),
-				Storage:  &corev1alpha1.Storage{},
+				Storage:  &oecorev1.Storage{},
 			},
 			present:   true,
 			expectErr: "storage.size is required",
 		},
 		{
 			name: "valid",
-			comp: corev1alpha1.ComponentSpec{
+			comp: oecorev1.ComponentSpec{
 				Replicas: pointer.ToInt32(1),
-				Storage:  &corev1alpha1.Storage{Size: resource.MustParse("1Gi")},
+				Storage:  &oecorev1.Storage{Size: resource.MustParse("1Gi")},
 			},
 			present: true,
 		},
 		{
 			name: "rejects non-default service",
-			comp: corev1alpha1.ComponentSpec{
+			comp: oecorev1.ComponentSpec{
 				Replicas: pointer.ToInt32(1),
-				Storage:  &corev1alpha1.Storage{Size: resource.MustParse("1Gi")},
-				Service:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeNodePort},
+				Storage:  &oecorev1.Storage{Size: resource.MustParse("1Gi")},
+				Service:  &oecorev1.Service{Type: corev1.ServiceTypeNodePort},
 			},
 			present:   true,
 			expectErr: "service exposure is not supported",
@@ -551,7 +532,7 @@ func TestValidateS3Parameters(t *testing.T) {
 
 func TestBuildS3Spec(t *testing.T) {
 	t.Run("replicas only", func(t *testing.T) {
-		spec := buildS3Spec(corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(2)}, components.S3CustomSpec{}, "", definition.TLSModePrefer)
+		spec := buildS3Spec(oecorev1.ComponentSpec{Replicas: pointer.ToInt32(2)}, components.S3CustomSpec{}, "", definition.TLSModePrefer)
 		assert.Equal(t, int32(2), spec.Replicas)
 		assert.Nil(t, spec.Port)
 		assert.Nil(t, spec.DomainName)
@@ -561,9 +542,9 @@ func TestBuildS3Spec(t *testing.T) {
 	})
 
 	t.Run("service type from component", func(t *testing.T) {
-		spec := buildS3Spec(corev1alpha1.ComponentSpec{
+		spec := buildS3Spec(oecorev1.ComponentSpec{
 			Replicas: pointer.ToInt32(1),
-			Service:  &corev1alpha1.Service{ServiceType: corev1.ServiceTypeLoadBalancer},
+			Service:  &oecorev1.Service{Type: corev1.ServiceTypeLoadBalancer},
 		}, components.S3CustomSpec{}, "", definition.TLSModePrefer)
 		require.NotNil(t, spec.Service)
 		assert.Equal(t, corev1.ServiceTypeLoadBalancer, spec.Service.Type)
@@ -572,7 +553,7 @@ func TestBuildS3Spec(t *testing.T) {
 
 	t.Run("custom port and domainName are applied", func(t *testing.T) {
 		spec := buildS3Spec(
-			corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)},
+			oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)},
 			components.S3CustomSpec{
 				Port:       pointer.ToInt32(9000),
 				DomainName: pointer.To("s3.example.com"),
@@ -587,7 +568,7 @@ func TestBuildS3Spec(t *testing.T) {
 	})
 
 	t.Run("resources are applied", func(t *testing.T) {
-		spec := buildS3Spec(corev1alpha1.ComponentSpec{
+		spec := buildS3Spec(oecorev1.ComponentSpec{
 			Replicas: pointer.ToInt32(1),
 			Resources: &corev1.ResourceRequirements{
 				Requests: corev1.ResourceList{
@@ -604,7 +585,7 @@ func TestBuildS3Spec(t *testing.T) {
 
 	t.Run("https is on when a tls secret name is set", func(t *testing.T) {
 		spec := buildS3Spec(
-			corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)},
+			oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)},
 			components.S3CustomSpec{},
 			"sw-s3-https",
 			definition.TLSModePrefer,
@@ -618,7 +599,7 @@ func TestBuildS3Spec(t *testing.T) {
 
 	t.Run("ingress keeps the HTTP listener", func(t *testing.T) {
 		spec := buildS3Spec(
-			corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)},
+			oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)},
 			components.S3CustomSpec{
 				Ingress: &components.S3IngressSpec{Enabled: pointer.ToBool(true), Host: "s3.example.com"},
 			},
@@ -632,7 +613,7 @@ func TestBuildS3Spec(t *testing.T) {
 
 	t.Run("requireTLS is HTTPS only", func(t *testing.T) {
 		spec := buildS3Spec(
-			corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)},
+			oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)},
 			components.S3CustomSpec{},
 			"sw-s3-https",
 			definition.TLSModeRequire,
@@ -642,7 +623,7 @@ func TestBuildS3Spec(t *testing.T) {
 
 	t.Run("disabled serves HTTP only", func(t *testing.T) {
 		spec := buildS3Spec(
-			corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)},
+			oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)},
 			components.S3CustomSpec{},
 			"",
 			definition.TLSModeDisabled,
@@ -655,7 +636,7 @@ func TestBuildS3Spec(t *testing.T) {
 
 func TestBuildFilerSpec(t *testing.T) {
 	t.Run("replicas only", func(t *testing.T) {
-		spec := buildFilerSpec(corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(2)}, components.FilerCustomSpec{})
+		spec := buildFilerSpec(oecorev1.ComponentSpec{Replicas: pointer.ToInt32(2)}, components.FilerCustomSpec{})
 		assert.Equal(t, int32(2), spec.Replicas)
 		assert.Nil(t, spec.Persistence)
 		assert.Nil(t, spec.MaxMB)
@@ -664,7 +645,7 @@ func TestBuildFilerSpec(t *testing.T) {
 
 	t.Run("custom maxMB is applied", func(t *testing.T) {
 		spec := buildFilerSpec(
-			corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)},
+			oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)},
 			components.FilerCustomSpec{MaxMB: pointer.ToInt32(16)},
 		)
 		require.NotNil(t, spec.MaxMB)
@@ -672,7 +653,7 @@ func TestBuildFilerSpec(t *testing.T) {
 	})
 
 	t.Run("resources are applied", func(t *testing.T) {
-		spec := buildFilerSpec(corev1alpha1.ComponentSpec{
+		spec := buildFilerSpec(oecorev1.ComponentSpec{
 			Replicas: pointer.ToInt32(1),
 			Resources: &corev1.ResourceRequirements{
 				Requests: corev1.ResourceList{
@@ -689,9 +670,9 @@ func TestBuildFilerSpec(t *testing.T) {
 
 	t.Run("storage enables persistence", func(t *testing.T) {
 		storageClass := "fast"
-		spec := buildFilerSpec(corev1alpha1.ComponentSpec{
+		spec := buildFilerSpec(oecorev1.ComponentSpec{
 			Replicas: pointer.ToInt32(1),
-			Storage: &corev1alpha1.Storage{
+			Storage: &oecorev1.Storage{
 				Size:         resource.MustParse("1Gi"),
 				StorageClass: &storageClass,
 			},
@@ -706,7 +687,7 @@ func TestBuildFilerSpec(t *testing.T) {
 
 func TestBuildVolumeSpec(t *testing.T) {
 	t.Run("defaults when no custom spec", func(t *testing.T) {
-		spec := buildVolumeSpec(corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(2)}, components.VolumeCustomSpec{})
+		spec := buildVolumeSpec(oecorev1.ComponentSpec{Replicas: pointer.ToInt32(2)}, components.VolumeCustomSpec{})
 		assert.Nil(t, spec.MaxVolumeCounts, "unset lets the operator pass -max=0 so SeaweedFS sizes slots from free disk")
 		assert.Equal(t, int32(2), spec.Replicas)
 		assert.Nil(t, spec.Requests)
@@ -716,7 +697,7 @@ func TestBuildVolumeSpec(t *testing.T) {
 
 	t.Run("custom max volume counts is passed through", func(t *testing.T) {
 		spec := buildVolumeSpec(
-			corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)},
+			oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)},
 			components.VolumeCustomSpec{MaxVolumeCounts: pointer.ToInt32(16)},
 		)
 		require.NotNil(t, spec.MaxVolumeCounts)
@@ -725,9 +706,9 @@ func TestBuildVolumeSpec(t *testing.T) {
 
 	t.Run("storage is applied", func(t *testing.T) {
 		storageClass := "fast"
-		spec := buildVolumeSpec(corev1alpha1.ComponentSpec{
+		spec := buildVolumeSpec(oecorev1.ComponentSpec{
 			Replicas: pointer.ToInt32(1),
-			Storage: &corev1alpha1.Storage{
+			Storage: &oecorev1.Storage{
 				Size:         resource.MustParse("10Gi"),
 				StorageClass: &storageClass,
 			},
@@ -738,7 +719,7 @@ func TestBuildVolumeSpec(t *testing.T) {
 	})
 
 	t.Run("resources are applied", func(t *testing.T) {
-		spec := buildVolumeSpec(corev1alpha1.ComponentSpec{
+		spec := buildVolumeSpec(oecorev1.ComponentSpec{
 			Replicas: pointer.ToInt32(1),
 			Resources: &corev1.ResourceRequirements{
 				Requests: corev1.ResourceList{
@@ -750,7 +731,7 @@ func TestBuildVolumeSpec(t *testing.T) {
 	})
 
 	t.Run("storage merges with resource requests", func(t *testing.T) {
-		spec := buildVolumeSpec(corev1alpha1.ComponentSpec{
+		spec := buildVolumeSpec(oecorev1.ComponentSpec{
 			Replicas: pointer.ToInt32(1),
 			Resources: &corev1.ResourceRequirements{
 				Requests: corev1.ResourceList{
@@ -761,7 +742,7 @@ func TestBuildVolumeSpec(t *testing.T) {
 					corev1.ResourceCPU: resource.MustParse("1"),
 				},
 			},
-			Storage: &corev1alpha1.Storage{Size: resource.MustParse("10Gi")},
+			Storage: &oecorev1.Storage{Size: resource.MustParse("10Gi")},
 		}, components.VolumeCustomSpec{})
 		assert.Equal(t, resource.MustParse("10Gi"), spec.Requests[corev1.ResourceStorage])
 		assert.Equal(t, resource.MustParse("100m"), spec.Requests[corev1.ResourceCPU])
@@ -770,22 +751,22 @@ func TestBuildVolumeSpec(t *testing.T) {
 	})
 }
 
-func validComponents() map[string]corev1alpha1.ComponentSpec {
-	return map[string]corev1alpha1.ComponentSpec{
+func validComponents() map[string]oecorev1.ComponentSpec {
+	return map[string]oecorev1.ComponentSpec{
 		common.ComponentMaster: {Replicas: pointer.ToInt32(3)},
 		common.ComponentVolume: {
 			Replicas: pointer.ToInt32(2),
-			Storage:  &corev1alpha1.Storage{Size: resource.MustParse("10Gi")},
+			Storage:  &oecorev1.Storage{Size: resource.MustParse("10Gi")},
 		},
 		common.ComponentFiler: {
 			Replicas: pointer.ToInt32(1),
-			Storage:  &corev1alpha1.Storage{Size: resource.MustParse("1Gi")},
+			Storage:  &oecorev1.Storage{Size: resource.MustParse("1Gi")},
 		},
 		common.ComponentS3: {Replicas: pointer.ToInt32(1)},
 	}
 }
 
-func withFilers(image string, filers int32) map[string]corev1alpha1.ComponentSpec {
+func withFilers(image string, filers int32) map[string]oecorev1.ComponentSpec {
 	c := validComponents()
 	master := c[common.ComponentMaster]
 	master.Image = image
@@ -799,8 +780,8 @@ func withFilers(image string, filers int32) map[string]corev1alpha1.ComponentSpe
 func TestValidate(t *testing.T) {
 	tests := []struct {
 		name       string
-		components map[string]corev1alpha1.ComponentSpec
-		topology   *corev1alpha1.TopologySpec
+		components map[string]oecorev1.ComponentSpec
+		topology   *oecorev1.TopologySpec
 		expectErr  string
 	}{
 		{
@@ -826,37 +807,41 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "missing master",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				delete(c, common.ComponentMaster)
 				return c
 			}(),
-			expectErr: "is required",
+			// With no topology the Instance runs the default one, standalone,
+			// whose definition requires the component.
+			expectErr: "the standalone topology requires this component",
 		},
 		{
 			name: "master even replicas",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
-				c[common.ComponentMaster] = corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(2)}
+				c[common.ComponentMaster] = oecorev1.ComponentSpec{Replicas: pointer.ToInt32(2)}
 				return c
 			}(),
 			expectErr: "must be odd",
 		},
 		{
 			name: "missing s3",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				delete(c, common.ComponentS3)
 				return c
 			}(),
-			expectErr: "is required",
+			// With no topology the Instance runs the default one, standalone,
+			// whose definition requires the component.
+			expectErr: "the standalone topology requires this component",
 		},
 		{
 			name: "master with exposed service rejected",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				master := c[common.ComponentMaster]
-				master.Service = &corev1alpha1.Service{ServiceType: corev1.ServiceTypeNodePort}
+				master.Service = &oecorev1.Service{Type: corev1.ServiceTypeNodePort}
 				c[common.ComponentMaster] = master
 				return c
 			}(),
@@ -864,17 +849,17 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "s3 with NodePort allowed",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				s3 := c[common.ComponentS3]
-				s3.Service = &corev1alpha1.Service{ServiceType: corev1.ServiceTypeNodePort}
+				s3.Service = &oecorev1.Service{Type: corev1.ServiceTypeNodePort}
 				c[common.ComponentS3] = s3
 				return c
 			}(),
 		},
 		{
 			name: "invalid master parameters",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				master := c[common.ComponentMaster]
 				master.Parameters = &runtime.RawExtension{Raw: []byte(`{"masterVolumeSizeLimitMB":0}`)}
@@ -885,7 +870,7 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "invalid master volume growth count",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				master := c[common.ComponentMaster]
 				master.Parameters = &runtime.RawExtension{Raw: []byte(`{"volumeGrowthCount":0}`)}
@@ -896,25 +881,25 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "missing volume storage",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
-				c[common.ComponentVolume] = corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(2)}
+				c[common.ComponentVolume] = oecorev1.ComponentSpec{Replicas: pointer.ToInt32(2)}
 				return c
 			}(),
 			expectErr: "storage.size is required",
 		},
 		{
 			name: "missing filer storage",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
-				c[common.ComponentFiler] = corev1alpha1.ComponentSpec{Replicas: pointer.ToInt32(1)}
+				c[common.ComponentFiler] = oecorev1.ComponentSpec{Replicas: pointer.ToInt32(1)}
 				return c
 			}(),
 			expectErr: "storage.size is required",
 		},
 		{
 			name: "invalid filer parameters",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				filer := c[common.ComponentFiler]
 				filer.Parameters = &runtime.RawExtension{Raw: []byte(`{"maxMB":0}`)}
@@ -925,7 +910,7 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "invalid s3 parameters",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				s3 := c[common.ComponentS3]
 				s3.Parameters = &runtime.RawExtension{Raw: []byte(`{"port":0}`)}
@@ -936,7 +921,7 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "s3 port collides with HTTPS while TLS is on",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				s3 := c[common.ComponentS3]
 				s3.Parameters = &runtime.RawExtension{Raw: []byte(`{"port":8334}`)}
@@ -947,7 +932,7 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "legacy s3 https is rejected",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				s3 := c[common.ComponentS3]
 				s3.Parameters = &runtime.RawExtension{Raw: []byte(`{"https":{"enabled":false}}`)}
@@ -958,7 +943,7 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "invalid s3 domainName",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				s3 := c[common.ComponentS3]
 				s3.Parameters = &runtime.RawExtension{Raw: []byte(`{"domainName":"x;id"}`)}
@@ -969,7 +954,7 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "invalid volume parameters",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				volume := c[common.ComponentVolume]
 				volume.Parameters = &runtime.RawExtension{Raw: []byte(`{"maxVolumeCounts":0}`)}
@@ -980,7 +965,7 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "topology spread constraints rejected",
-			components: withSchedulingPolicy(common.ComponentFiler, &commonv1alpha1.SchedulingPolicy{
+			components: withSchedulingPolicy(common.ComponentFiler, &commonv1.SchedulingPolicy{
 				TopologySpreadConstraints: &[]corev1.TopologySpreadConstraint{{
 					MaxSkew: 1, TopologyKey: corev1.LabelHostname, WhenUnsatisfiable: corev1.DoNotSchedule,
 				}},
@@ -990,7 +975,7 @@ func TestValidate(t *testing.T) {
 		{
 			name:       "invalid topology parameters",
 			components: validComponents(),
-			topology: &corev1alpha1.TopologySpec{
+			topology: &oecorev1.TopologySpec{
 				Type:       "standalone",
 				Parameters: &runtime.RawExtension{Raw: []byte(`{"volumeServerDiskCount":0}`)},
 			},
@@ -999,7 +984,7 @@ func TestValidate(t *testing.T) {
 		{
 			name:       "legacy topology tls is rejected",
 			components: validComponents(),
-			topology: &corev1alpha1.TopologySpec{
+			topology: &oecorev1.TopologySpec{
 				Type: "standalone",
 				Parameters: &runtime.RawExtension{Raw: []byte(
 					`{"tls":{"enabled":true,"issuerRef":{"kind":"Issuer"}}}`)},
@@ -1008,7 +993,7 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "single volume server without replication uses 000",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				volume := c[common.ComponentVolume]
 				volume.Replicas = pointer.ToInt32(1)
@@ -1018,14 +1003,14 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "explicit 000 is allowed on one volume server",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				volume := c[common.ComponentVolume]
 				volume.Replicas = pointer.ToInt32(1)
 				c[common.ComponentVolume] = volume
 				return c
 			}(),
-			topology: &corev1alpha1.TopologySpec{
+			topology: &oecorev1.TopologySpec{
 				Type:       "standalone",
 				Parameters: &runtime.RawExtension{Raw: []byte(`{"replication":"000"}`)},
 			},
@@ -1033,7 +1018,7 @@ func TestValidate(t *testing.T) {
 		{
 			name:       "010 is rejected without rack support",
 			components: validComponents(),
-			topology: &corev1alpha1.TopologySpec{
+			topology: &oecorev1.TopologySpec{
 				Type:       "standalone",
 				Parameters: &runtime.RawExtension{Raw: []byte(`{"replication":"010"}`)},
 			},
@@ -1041,14 +1026,14 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "001 is rejected with one volume server",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				volume := c[common.ComponentVolume]
 				volume.Replicas = pointer.ToInt32(1)
 				c[common.ComponentVolume] = volume
 				return c
 			}(),
-			topology: &corev1alpha1.TopologySpec{
+			topology: &oecorev1.TopologySpec{
 				Type:       "standalone",
 				Parameters: &runtime.RawExtension{Raw: []byte(`{"replication":"001"}`)},
 			},
@@ -1056,14 +1041,14 @@ func TestValidate(t *testing.T) {
 		},
 		{
 			name: "002 is allowed with three volume servers",
-			components: func() map[string]corev1alpha1.ComponentSpec {
+			components: func() map[string]oecorev1.ComponentSpec {
 				c := validComponents()
 				volume := c[common.ComponentVolume]
 				volume.Replicas = pointer.ToInt32(3)
 				c[common.ComponentVolume] = volume
 				return c
 			}(),
-			topology: &corev1alpha1.TopologySpec{
+			topology: &oecorev1.TopologySpec{
 				Type:       "standalone",
 				Parameters: &runtime.RawExtension{Raw: []byte(`{"replication":"002"}`)},
 			},
@@ -1071,7 +1056,7 @@ func TestValidate(t *testing.T) {
 		{
 			name:       "replication must be three digits",
 			components: validComponents(),
-			topology: &corev1alpha1.TopologySpec{
+			topology: &oecorev1.TopologySpec{
 				Type:       "standalone",
 				Parameters: &runtime.RawExtension{Raw: []byte(`{"replication":"nope"}`)},
 			},
@@ -1082,9 +1067,9 @@ func TestValidate(t *testing.T) {
 	v := validationtest.New(t, New(), providerSpecPath)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			instance := &corev1alpha1.Instance{
+			instance := &oecorev1.Instance{
 				ObjectMeta: metav1.ObjectMeta{Name: "test-instance", Namespace: "default"},
-				Spec:       corev1alpha1.InstanceSpec{Components: tt.components, Topology: tt.topology},
+				Spec:       oecorev1.InstanceSpec{Components: tt.components, Topology: tt.topology},
 			}
 
 			err := v.Run(instance, nil).Errors.ToAggregate()
@@ -1278,12 +1263,12 @@ func TestStatus(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			instance := &corev1alpha1.Instance{
+			instance := &oecorev1.Instance{
 				ObjectMeta: metav1.ObjectMeta{Name: "test-instance", Namespace: "default"},
-				Spec:       corev1alpha1.InstanceSpec{Components: validComponents()},
+				Spec:       oecorev1.InstanceSpec{Components: validComponents()},
 			}
 			scheme := runtime.NewScheme()
-			require.NoError(t, corev1alpha1.AddToScheme(scheme))
+			require.NoError(t, oecorev1.AddToScheme(scheme))
 			require.NoError(t, seaweedv1.AddToScheme(scheme))
 			require.NoError(t, corev1.AddToScheme(scheme))
 			builder := fake.NewClientBuilder().WithScheme(scheme).WithObjects(instance)
@@ -1346,15 +1331,15 @@ func TestSyncPassesTLSAndSecurityConfig(t *testing.T) {
 	master.Image = "chrislusf/seaweedfs:4.47"
 	components[common.ComponentMaster] = master
 
-	instance := &corev1alpha1.Instance{
+	instance := &oecorev1.Instance{
 		ObjectMeta: metav1.ObjectMeta{Name: "sw-tls", Namespace: "default"},
-		Spec: corev1alpha1.InstanceSpec{
+		Spec: oecorev1.InstanceSpec{
 			Components: components,
 			Parameters: &runtime.RawExtension{Raw: []byte(`{"tls":{
 				"certificateSecretName":"my-s3-tls","internalTLS":true,
 				"issuer":{"name":"my-ca","kind":"ClusterIssuer"}
 			}}`)},
-			Topology: &corev1alpha1.TopologySpec{
+			Topology: &oecorev1.TopologySpec{
 				Type: "standalone",
 				Parameters: &runtime.RawExtension{Raw: []byte(`{
 					"securityConfig":{"jwtSigning":{"volumeWrite":true,"filerWrite":true}}
@@ -1364,7 +1349,7 @@ func TestSyncPassesTLSAndSecurityConfig(t *testing.T) {
 	}
 
 	scheme := runtime.NewScheme()
-	require.NoError(t, corev1alpha1.AddToScheme(scheme))
+	require.NoError(t, oecorev1.AddToScheme(scheme))
 	require.NoError(t, seaweedv1.AddToScheme(scheme))
 	require.NoError(t, corev1.AddToScheme(scheme))
 	require.NoError(t, policyv1.AddToScheme(scheme))
@@ -1442,7 +1427,7 @@ func TestS3ServiceToInstance(t *testing.T) {
 	}
 }
 
-func syncSeaweed(t *testing.T, cl client.Client, instance *corev1alpha1.Instance) (*controller.Context, *seaweedv1.Seaweed) {
+func syncSeaweed(t *testing.T, cl client.Client, instance *oecorev1.Instance) (*controller.Context, *seaweedv1.Seaweed) {
 	t.Helper()
 	ctx := controller.NewContext(context.Background(), cl, instance, common.ProviderName)
 	require.NoError(t, New().Sync(ctx))
@@ -1452,20 +1437,20 @@ func syncSeaweed(t *testing.T, cl client.Client, instance *corev1alpha1.Instance
 	return ctx, sw
 }
 
-func newSyncInstance(comps map[string]corev1alpha1.ComponentSpec) *corev1alpha1.Instance {
+func newSyncInstance(comps map[string]oecorev1.ComponentSpec) *oecorev1.Instance {
 	master := comps[common.ComponentMaster]
 	master.Image = "chrislusf/seaweedfs:4.47"
 	comps[common.ComponentMaster] = master
-	return &corev1alpha1.Instance{
+	return &oecorev1.Instance{
 		ObjectMeta: metav1.ObjectMeta{Name: "test-instance", Namespace: "default", UID: "test-uid"},
-		Spec:       corev1alpha1.InstanceSpec{Components: comps},
+		Spec:       oecorev1.InstanceSpec{Components: comps},
 	}
 }
 
-func newSyncClient(t *testing.T, instance *corev1alpha1.Instance, objs ...client.Object) client.Client {
+func newSyncClient(t *testing.T, instance *oecorev1.Instance, objs ...client.Object) client.Client {
 	t.Helper()
 	scheme := runtime.NewScheme()
-	require.NoError(t, corev1alpha1.AddToScheme(scheme))
+	require.NoError(t, oecorev1.AddToScheme(scheme))
 	require.NoError(t, seaweedv1.AddToScheme(scheme))
 	require.NoError(t, policyv1.AddToScheme(scheme))
 	require.NoError(t, corev1.AddToScheme(scheme))
@@ -1485,7 +1470,7 @@ func podLabels(instance, component string) map[string]string {
 }
 
 func TestSync(t *testing.T) {
-	withS3Service := func(svc *corev1alpha1.Service) map[string]corev1alpha1.ComponentSpec {
+	withS3Service := func(svc *oecorev1.Service) map[string]oecorev1.ComponentSpec {
 		comps := validComponents()
 		s3 := comps[common.ComponentS3]
 		s3.Service = svc
@@ -1523,8 +1508,8 @@ func TestSync(t *testing.T) {
 	})
 
 	t.Run("server-side apply drops fields the provider stops setting", func(t *testing.T) {
-		instance := newSyncInstance(withS3Service(&corev1alpha1.Service{
-			ServiceType: corev1.ServiceTypeLoadBalancer,
+		instance := newSyncInstance(withS3Service(&oecorev1.Service{
+			Type:        corev1.ServiceTypeLoadBalancer,
 			Annotations: map[string]string{"service.beta.kubernetes.io/aws-load-balancer-type": "nlb"},
 		}))
 		cl := newSyncClient(t, instance)
@@ -1538,7 +1523,7 @@ func TestSync(t *testing.T) {
 
 	t.Run("explicit replication is written to the master", func(t *testing.T) {
 		instance := newSyncInstance(validComponents())
-		instance.Spec.Topology = &corev1alpha1.TopologySpec{
+		instance.Spec.Topology = &oecorev1.TopologySpec{
 			Type:       "standalone",
 			Parameters: &runtime.RawExtension{Raw: []byte(`{"replication":"000"}`)},
 		}
@@ -1588,7 +1573,7 @@ func TestSync(t *testing.T) {
 		require.NoError(t, ctx.Get(sec, s3HTTPSSecretName(instance.Name)))
 		assert.Equal(t, first, sec.Data[corev1.TLSCertKey], "not reissued before approval")
 
-		instance.Spec.Maintenance = &corev1alpha1.MaintenanceSpec{Approved: ctx.GetPendingMaintenance()[0].ApprovalToken}
+		instance.Spec.Maintenance = &oecorev1.MaintenanceSpec{Approved: ctx.GetPendingMaintenance()[0].ApprovalToken}
 		ctx, sw = syncSeaweed(t, cl, instance)
 		assert.Empty(t, ctx.GetPendingMaintenance())
 		assert.Equal(t, "new.example.com", sw.Annotations[tlsNamesAnnotation])

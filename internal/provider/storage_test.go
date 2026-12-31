@@ -30,8 +30,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
 	"github.com/openeverest/provider-seaweedfs/internal/common"
@@ -76,7 +76,7 @@ func TestValidateStorageExpansion(t *testing.T) {
 	t.Run("master shrink", func(t *testing.T) {
 		components := validComponents()
 		master := components[common.ComponentMaster]
-		master.Storage = &corev1alpha1.Storage{Size: resource.MustParse("1Gi")}
+		master.Storage = &oecorev1.Storage{Size: resource.MustParse("1Gi")}
 		components[common.ComponentMaster] = master
 		sw := seaweedWithStorage("10Gi", "1Gi", nil, nil)
 		sw.Spec.Master = &seaweedv1.MasterSpec{
@@ -178,7 +178,7 @@ func TestValidateStorageExpansion(t *testing.T) {
 	t.Run("master storage cannot be enabled after creation", func(t *testing.T) {
 		components := validComponents()
 		master := components[common.ComponentMaster]
-		master.Storage = &corev1alpha1.Storage{Size: resource.MustParse("5Gi")}
+		master.Storage = &oecorev1.Storage{Size: resource.MustParse("5Gi")}
 		components[common.ComponentMaster] = master
 		sw := seaweedWithStorage("10Gi", "1Gi", nil, nil)
 		err := validateAll(newValidateContext(t, "test-instance", components, sw))
@@ -194,7 +194,7 @@ func assertResizing(t *testing.T, status controller.Status) {
 	assert.False(t, status.Converged)
 	assert.Equal(t, controller.Available, status.Available)
 	require.Len(t, status.Operations, 1)
-	assert.Equal(t, corev1alpha1.ConditionStorageResizing, status.Operations[0].Type)
+	assert.Equal(t, oecorev1.ConditionStorageResizing, status.Operations[0].Type)
 	assert.Empty(t, status.Problems)
 }
 
@@ -339,7 +339,7 @@ func TestPVCToInstance(t *testing.T) {
 	})
 }
 
-func sizedComponents(volume, filer string) map[string]corev1alpha1.ComponentSpec {
+func sizedComponents(volume, filer string) map[string]oecorev1.ComponentSpec {
 	components := validComponents()
 	vol := components[common.ComponentVolume]
 	vol.Storage.Size = resource.MustParse(volume)
@@ -385,16 +385,16 @@ func readySeaweed() *seaweedv1.Seaweed {
 
 func expansionStatusContext(t *testing.T, sw *seaweedv1.Seaweed, extras ...client.Object) *controller.Context {
 	t.Helper()
-	instance := &corev1alpha1.Instance{
+	instance := &oecorev1.Instance{
 		ObjectMeta: metav1.ObjectMeta{Name: "test-instance", Namespace: "default"},
-		Spec:       corev1alpha1.InstanceSpec{Components: validComponents()},
+		Spec:       oecorev1.InstanceSpec{Components: validComponents()},
 	}
 	svc := &corev1.Service{
 		ObjectMeta: metav1.ObjectMeta{Name: "test-instance-s3", Namespace: "default"},
 		Spec:       corev1.ServiceSpec{Ports: []corev1.ServicePort{{Name: "s3-http", Port: 8333}}},
 	}
 	scheme := runtime.NewScheme()
-	require.NoError(t, corev1alpha1.AddToScheme(scheme))
+	require.NoError(t, oecorev1.AddToScheme(scheme))
 	require.NoError(t, seaweedv1.AddToScheme(scheme))
 	require.NoError(t, corev1.AddToScheme(scheme))
 	s3Creds := &corev1.Secret{

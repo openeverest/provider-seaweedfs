@@ -10,7 +10,7 @@ A backup here is a filer metadata snapshot (`fs.meta.save` / `fs.meta.load`). It
 
 | OpenEverest | SeaweedFS operator |
 |---|---|
-| `BackupClass` | One class, `seaweedfs-filer-meta`, `executionMode: ProviderManaged`, `supportsPITR: false`, `maxPITREnabledStorages: 0`. The provider creates the SeaweedFS objects. OpenEverest does not run the backup Job itself. |
+| `BackupClass` | One class, `seaweedfs-filer-meta`, `executionMode: ProviderManaged`, `pitr: None`, `maxPITREnabledStorages: 0`. The provider creates the SeaweedFS objects. OpenEverest does not run the backup Job itself. |
 | `BackupStorage` | One entry in `Seaweed.spec.backup.storages`, keyed by the `BackupStorage` name. Type `s3`. |
 | `Instance.spec.backup.storages[].schedules` | `Seaweed.spec.backup.schedule` |
 | `Backup` (on demand) | `SeaweedBackup` created by the provider |
@@ -133,7 +133,7 @@ Status maps as `Pending` → `Pending`, `Running` → `Running`, `Completed` →
 
 `filerPath` is the only backup parameter that changes the snapshot. It defaults to `/`.
 
-Retention maps only for a count. `retention: {type: count, count: 7}` becomes `keep: 7`. Omitting retention becomes `keep: 0`, which keeps every `SeaweedBackup`. Time retention (`30d`, `4w`, `2m`) is rejected with `BackupConfigured`=`UnsupportedRetention`. It is not ignored.
+Retention maps only for a count. `retention: {type: Count, count: 7}` becomes `keep: 7`. Omitting retention becomes `keep: 0`, which keeps every `SeaweedBackup`. Time retention (`30d`, `4w`, `2m`) is rejected with `BackupConfigured`=`UnsupportedRetention`. It is not ignored.
 
 `keep` deletes old `SeaweedBackup` objects and their Jobs. It does not delete `filer.meta.gz`.
 
@@ -220,9 +220,9 @@ Only one restore per Instance runs at a time.
 
 ## What does not map
 
-- **Data mirror is not PITR.** The mirror is a continuous copy of file bytes, and restore does not use it. `supportsPITR` stays false, and `Instance.spec.backup.storages[].pitr` is rejected.
+- **Data mirror is not PITR.** The mirror is a continuous copy of file bytes, and restore does not use it. `pitr` stays `None`, and `Instance.spec.backup.storages[].pitr` is rejected.
 - **Self-mirror / in-cluster sink for this Instance is rejected** (`StorageIsSelf`). The backup bucket must be outside this Instance's S3 gateway.
-- **`Backup.origin.type: External` is not mapped.** A path inside the bucket is not something `SeaweedRestore` can load. `supportsImport` stays false.
+- **`Backup.origin.type: External` is not mapped.** A path inside the bucket is not something `SeaweedRestore` can load. `backupImport` stays `None`.
 - **`BackupStorage.spec.s3.verifyTLS: false` is rejected.** There is nowhere to put it.
 - **Time retention is rejected.** The operator only has `keep`.
 - **Google Cloud Storage, Azure, Backblaze B2, and a PVC** exist on the operator and do not exist on `BackupStorage`, whose type is `s3` only.

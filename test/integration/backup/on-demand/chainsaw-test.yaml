@@ -115,11 +115,11 @@ spec:
             file: 40-assert.yaml
         - delete:
             ref:
-              apiVersion: backup.openeverest.io/v1alpha1
+              apiVersion: backup.openeverest.io/v1
               kind: Backup
               name: adhoc-delete-policy
         - wait:
-            apiVersion: backup.openeverest.io/v1alpha1
+            apiVersion: backup.openeverest.io/v1
             kind: Backup
             name: adhoc-delete-policy
             for:

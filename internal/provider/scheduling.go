@@ -22,8 +22,8 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	commonv1alpha1 "github.com/openeverest/openeverest/v2/api/common/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	commonv1 "github.com/openeverest/openeverest/api/v2/common/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
 	"github.com/openeverest/provider-seaweedfs/internal/common"
@@ -31,7 +31,7 @@ import (
 
 // validateSchedulingPolicy rejects topology spread constraints, which the
 // seaweedfs-operator has no field for.
-func validateSchedulingPolicy(component string, policy *commonv1alpha1.SchedulingPolicy) error {
+func validateSchedulingPolicy(component string, policy *commonv1.SchedulingPolicy) error {
 	if policy != nil && policy.TopologySpreadConstraints != nil && len(*policy.TopologySpreadConstraints) > 0 {
 		return fmt.Errorf("%q component: schedulingPolicy.topologySpreadConstraints is not supported", component)
 	}
@@ -54,7 +54,7 @@ func applyScheduling(c *controller.Context, sw *seaweedv1.Seaweed) {
 	scheduleComponent(&sw.Spec.S3.ComponentSpec, components[common.ComponentS3].SchedulingPolicy, nil)
 }
 
-func scheduleComponent(spec *seaweedv1.ComponentSpec, policy *commonv1alpha1.SchedulingPolicy, defaultAffinity *corev1.Affinity) {
+func scheduleComponent(spec *seaweedv1.ComponentSpec, policy *commonv1.SchedulingPolicy, defaultAffinity *corev1.Affinity) {
 	spec.Affinity = defaultAffinity
 	if policy == nil {
 		return

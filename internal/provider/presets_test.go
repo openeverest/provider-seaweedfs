@@ -23,9 +23,9 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/yaml"
 
-	commonv1alpha1 "github.com/openeverest/openeverest/v2/api/common/v1alpha1"
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller/validationtest"
+	commonv1 "github.com/openeverest/openeverest/api/v2/common/v1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller/validationtest"
 
 	"github.com/openeverest/provider-seaweedfs/internal/common"
 )
@@ -37,8 +37,8 @@ func TestChartPresetsAreValid(t *testing.T) {
 	require.NoError(t, err)
 	var values struct {
 		Presets []struct {
-			Name string                    `json:"name"`
-			Spec corev1alpha1.InstanceSpec `json:"spec"`
+			Name string                `json:"name"`
+			Spec oecorev1.InstanceSpec `json:"spec"`
 		} `json:"presets"`
 	}
 	require.NoError(t, yaml.Unmarshal(data, &values))
@@ -48,8 +48,8 @@ func TestChartPresetsAreValid(t *testing.T) {
 	for _, preset := range values.Presets {
 		t.Run(preset.Name, func(t *testing.T) {
 			spec := preset.Spec
-			spec.ProviderRef = commonv1alpha1.ObjectRef{Name: common.ProviderName}
-			in := &corev1alpha1.Instance{ObjectMeta: metav1.ObjectMeta{Name: "from-preset"}, Spec: spec}
+			spec.ProviderRef = commonv1.ObjectRef{Name: common.ProviderName}
+			in := &oecorev1.Instance{ObjectMeta: metav1.ObjectMeta{Name: "from-preset"}, Spec: spec}
 			res := v.Run(in, nil)
 			assert.Empty(t, res.Errors)
 			assert.Empty(t, res.Warnings)

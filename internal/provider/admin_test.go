@@ -28,8 +28,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
 	"github.com/openeverest/provider-seaweedfs/internal/common"
@@ -58,7 +58,7 @@ func TestGenerateAdminPassword(t *testing.T) {
 
 func TestSyncAdminCreatesCredentials(t *testing.T) {
 	instance := newSyncInstance(validComponents())
-	instance.Spec.Topology = &corev1alpha1.TopologySpec{
+	instance.Spec.Topology = &oecorev1.TopologySpec{
 		Type:       "standalone",
 		Parameters: &runtime.RawExtension{Raw: []byte(`{"admin":{"enabled":true}}`)},
 	}
@@ -94,7 +94,7 @@ func TestSyncAdminCreatesCredentials(t *testing.T) {
 
 func TestSyncAdminKeepsExistingPasswordAndForcesUsername(t *testing.T) {
 	instance := newSyncInstance(validComponents())
-	instance.Spec.Topology = &corev1alpha1.TopologySpec{
+	instance.Spec.Topology = &oecorev1.TopologySpec{
 		Type:       "standalone",
 		Parameters: &runtime.RawExtension{Raw: []byte(`{"admin":{"enabled":true}}`)},
 	}
@@ -187,10 +187,10 @@ func TestAdminNotReadyMessage(t *testing.T) {
 	})
 }
 
-func controllerContext(t *testing.T, instance *corev1alpha1.Instance, objs ...client.Object) *controller.Context {
+func controllerContext(t *testing.T, instance *oecorev1.Instance, objs ...client.Object) *controller.Context {
 	t.Helper()
 	scheme := runtime.NewScheme()
-	require.NoError(t, corev1alpha1.AddToScheme(scheme))
+	require.NoError(t, oecorev1.AddToScheme(scheme))
 	require.NoError(t, seaweedv1.AddToScheme(scheme))
 	require.NoError(t, corev1.AddToScheme(scheme))
 	builder := fake.NewClientBuilder().WithScheme(scheme).WithObjects(instance)
@@ -217,7 +217,7 @@ func (c staleSecretCache) Get(ctx context.Context, key client.ObjectKey, obj cli
 
 func TestSyncAdminKeepsPasswordWhenCacheIsStale(t *testing.T) {
 	instance := newSyncInstance(validComponents())
-	instance.Spec.Topology = &corev1alpha1.TopologySpec{
+	instance.Spec.Topology = &oecorev1.TopologySpec{
 		Type:       "standalone",
 		Parameters: &runtime.RawExtension{Raw: []byte(`{"admin":{"enabled":true}}`)},
 	}

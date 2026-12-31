@@ -33,8 +33,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	"github.com/AlekSi/pointer"
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 
 	seaweedv1 "github.com/seaweedfs/seaweedfs-operator/api/v1"
 
@@ -280,7 +280,7 @@ func labelPods(c *controller.Context, sw *seaweedv1.Seaweed) {
 	}
 }
 
-func resolveImage(c *controller.Context, componentName string, comp corev1alpha1.ComponentSpec) (string, error) {
+func resolveImage(c *controller.Context, componentName string, comp oecorev1.ComponentSpec) (string, error) {
 	if comp.Image != "" {
 		return comp.Image, nil
 	}
@@ -299,7 +299,7 @@ func resolveImage(c *controller.Context, componentName string, comp corev1alpha1
 
 // componentImage resolves the image of a component from the Instance and the
 // Provider alone, for Validate.
-func componentImage(provider *corev1alpha1.Provider, componentName string, comp corev1alpha1.ComponentSpec) (string, bool) {
+func componentImage(provider *oecorev1.Provider, componentName string, comp oecorev1.ComponentSpec) (string, bool) {
 	if comp.Image != "" {
 		return comp.Image, true
 	}
@@ -310,7 +310,7 @@ func componentImage(provider *corev1alpha1.Provider, componentName string, comp 
 	return image, image != ""
 }
 
-func catalogImage(spec *corev1alpha1.ProviderSpec, componentName, version string) string {
+func catalogImage(spec *oecorev1.ProviderSpec, componentName, version string) string {
 	if version != "" {
 		if image := controller.GetImageForVersion(spec, componentName, version); image != "" {
 			return image
