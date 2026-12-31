@@ -202,3 +202,6 @@ seaweedfs-operator:
     create: true
   rbac:
     create: true
+    # Instances can live in any namespace. Operator chart 0.2.0 and later watch
+    # only the release namespace by default.
+    clusterWide: true
