@@ -3,7 +3,7 @@ kind: Instance
 metadata:
   name: test-seaweedfs
   labels:
-    core.openeverest.io/provider: provider-seaweedfs
+    core.openeverest.io/provider: seaweedfs
 status:
   # Nothing reports component replicas until the operator acts.
   (conditions[?type == 'Ready'] | [0].status): "False"
@@ -23,7 +23,7 @@ spec:
     labels:
       core.openeverest.io/component: master
       core.openeverest.io/instance: test-seaweedfs
-      core.openeverest.io/provider: provider-seaweedfs
+      core.openeverest.io/provider: seaweedfs
     affinity:
       podAntiAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
@@ -34,7 +34,7 @@ spec:
                 matchLabels:
                   core.openeverest.io/component: master
                   core.openeverest.io/instance: test-seaweedfs
-                  core.openeverest.io/provider: provider-seaweedfs
+                  core.openeverest.io/provider: seaweedfs
     limits:
       cpu: 500m
       memory: 512Mi
@@ -52,7 +52,7 @@ spec:
     labels:
       core.openeverest.io/component: volume
       core.openeverest.io/instance: test-seaweedfs
-      core.openeverest.io/provider: provider-seaweedfs
+      core.openeverest.io/provider: seaweedfs
     affinity:
       podAntiAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
@@ -63,7 +63,7 @@ spec:
                 matchLabels:
                   core.openeverest.io/component: volume
                   core.openeverest.io/instance: test-seaweedfs
-                  core.openeverest.io/provider: provider-seaweedfs
+                  core.openeverest.io/provider: seaweedfs
     storageClassName: local-path
     limits:
       cpu: "1"
@@ -78,7 +78,7 @@ spec:
     labels:
       core.openeverest.io/component: filer
       core.openeverest.io/instance: test-seaweedfs
-      core.openeverest.io/provider: provider-seaweedfs
+      core.openeverest.io/provider: seaweedfs
     affinity:
       podAntiAffinity:
         preferredDuringSchedulingIgnoredDuringExecution:
@@ -89,7 +89,7 @@ spec:
                 matchLabels:
                   core.openeverest.io/component: filer
                   core.openeverest.io/instance: test-seaweedfs
-                  core.openeverest.io/provider: provider-seaweedfs
+                  core.openeverest.io/provider: seaweedfs
     persistence:
       enabled: true
       resources:
@@ -106,14 +106,14 @@ spec:
     labels:
       core.openeverest.io/component: s3
       core.openeverest.io/instance: test-seaweedfs
-      core.openeverest.io/provider: provider-seaweedfs
+      core.openeverest.io/provider: seaweedfs
     (affinity == null): true
     # Default ClusterIP leaves the operator's own Service defaults in place.
     (service == null): true
     configSecret:
       name: test-seaweedfs-s3-config
       key: s3.json
-    (length(annotations."seaweedfs.openeverest.io/s3-config-checksum")): 64
+    (length(annotations."seaweedfs.providers.openeverest.io/s3-config-checksum")): 64
   # Admin UI stays off unless topology.parameters.admin.enabled is true.
   (admin == null): true
 ---
@@ -149,7 +149,7 @@ spec:
     matchLabels:
       core.openeverest.io/component: master
       core.openeverest.io/instance: test-seaweedfs
-      core.openeverest.io/provider: provider-seaweedfs
+      core.openeverest.io/provider: seaweedfs
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -162,7 +162,7 @@ spec:
     matchLabels:
       core.openeverest.io/component: volume
       core.openeverest.io/instance: test-seaweedfs
-      core.openeverest.io/provider: provider-seaweedfs
+      core.openeverest.io/provider: seaweedfs
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -175,7 +175,7 @@ spec:
     matchLabels:
       core.openeverest.io/component: filer
       core.openeverest.io/instance: test-seaweedfs
-      core.openeverest.io/provider: provider-seaweedfs
+      core.openeverest.io/provider: seaweedfs
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -188,7 +188,7 @@ spec:
     matchLabels:
       core.openeverest.io/component: s3
       core.openeverest.io/instance: test-seaweedfs
-      core.openeverest.io/provider: provider-seaweedfs
+      core.openeverest.io/provider: seaweedfs
 ---
 apiVersion: v1
 kind: Secret

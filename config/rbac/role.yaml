@@ -144,7 +144,7 @@ rules:
 - apiGroups:
   - core.openeverest.io
   resourceNames:
-  - provider-seaweedfs
+  - seaweedfs
   resources:
   - providers/status
   verbs:

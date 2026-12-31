@@ -1,4 +1,4 @@
-name: provider-seaweedfs
+name: seaweedfs
 
 components:
   master:

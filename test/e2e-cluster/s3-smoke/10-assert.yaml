@@ -14,7 +14,7 @@ metadata:
   (ownerReferences[?kind == 'Instance' && name == 'e2e-seaweedfs'] | length(@)): 1
 data:
   (base64_decode(type)): s3
-  (base64_decode(provider)): provider-seaweedfs
+  (base64_decode(provider)): seaweedfs
   (base64_decode(host) == join('', ['e2e-seaweedfs-s3.', $namespace, '.svc'])): true
   (base64_decode(port)): "8334"
   (base64_decode(uri) == join('', ['https://e2e-seaweedfs-s3.', $namespace, '.svc:8334'])): true
@@ -37,7 +37,7 @@ spec:
     matchLabels:
       core.openeverest.io/component: master
       core.openeverest.io/instance: e2e-seaweedfs
-      core.openeverest.io/provider: provider-seaweedfs
+      core.openeverest.io/provider: seaweedfs
 status:
   expectedPods: 1
   currentHealthy: 1
@@ -54,7 +54,7 @@ spec:
     matchLabels:
       core.openeverest.io/component: volume
       core.openeverest.io/instance: e2e-seaweedfs
-      core.openeverest.io/provider: provider-seaweedfs
+      core.openeverest.io/provider: seaweedfs
 status:
   expectedPods: 2
   currentHealthy: 2
@@ -71,7 +71,7 @@ spec:
     matchLabels:
       core.openeverest.io/component: filer
       core.openeverest.io/instance: e2e-seaweedfs
-      core.openeverest.io/provider: provider-seaweedfs
+      core.openeverest.io/provider: seaweedfs
 status:
   expectedPods: 1
   currentHealthy: 1
@@ -88,7 +88,7 @@ spec:
     matchLabels:
       core.openeverest.io/component: s3
       core.openeverest.io/instance: e2e-seaweedfs
-      core.openeverest.io/provider: provider-seaweedfs
+      core.openeverest.io/provider: seaweedfs
 status:
   expectedPods: 1
   currentHealthy: 1

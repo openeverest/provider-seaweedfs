@@ -33,12 +33,12 @@ const (
 	// tlsNamesAnnotation records on the Seaweed CR the additional names the
 	// S3 server certificate is issued for, so a change on a running instance
 	// waits for maintenance approval.
-	tlsNamesAnnotation = "seaweedfs.openeverest.io/tls-additional-names"
+	tlsNamesAnnotation = "seaweedfs.providers.openeverest.io/tls-additional-names"
 
 	// s3TLSNamesAnnotation is an S3 pod annotation that changes with the
 	// additional names the served certificate carries, so the gateway
 	// restarts to serve it instead of waiting for its periodic reload.
-	s3TLSNamesAnnotation = "seaweedfs.openeverest.io/tls-names"
+	s3TLSNamesAnnotation = "seaweedfs.providers.openeverest.io/tls-names"
 )
 
 // additionalNames returns the additional names the S3 certificate should

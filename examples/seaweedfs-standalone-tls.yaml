@@ -4,7 +4,7 @@ metadata:
   name: seaweedfs-standalone-tls
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   parameters:
     tls:
       # preferTLS (the default) serves S3 over HTTPS; requireTLS also turns off

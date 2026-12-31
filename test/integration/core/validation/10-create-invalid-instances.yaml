@@ -5,7 +5,7 @@ metadata:
   name: invalid-even-master-replicas
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -30,7 +30,7 @@ metadata:
   name: invalid-volume-no-storage
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -53,7 +53,7 @@ metadata:
   name: invalid-filer-no-storage
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -76,7 +76,7 @@ metadata:
   name: invalid-missing-s3
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -98,7 +98,7 @@ metadata:
   name: invalid-master-exposed
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -125,7 +125,7 @@ metadata:
   name: invalid-s3-source-ranges
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -155,7 +155,7 @@ metadata:
   name: invalid-s3-port
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -182,7 +182,7 @@ metadata:
   name: invalid-s3-domain-name
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -209,7 +209,7 @@ metadata:
   name: invalid-volume-server-disk-count
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   topology:
     type: standalone
     parameters:
@@ -238,7 +238,7 @@ metadata:
   name: invalid-topology-spread
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -268,7 +268,7 @@ metadata:
   name: invalid-s3-ingress-no-host
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -296,7 +296,7 @@ metadata:
   name: invalid-s3-ingress-host
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -325,7 +325,7 @@ metadata:
   name: invalid-s3-ingress-tls-no-secret
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -356,7 +356,7 @@ metadata:
   name: invalid-tls-issuer-kind
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   parameters:
     tls:
       internalTLS: true
@@ -389,7 +389,7 @@ metadata:
   name: 1invalid-name
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -414,7 +414,7 @@ metadata:
   name: invalid-name-length-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -439,7 +439,7 @@ metadata:
   name: invalid-replication-copies
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   topology:
     type: standalone
     parameters:
@@ -468,7 +468,7 @@ metadata:
   name: invalid-replication-format
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   topology:
     type: standalone
     parameters:
@@ -498,7 +498,7 @@ metadata:
   name: invalid-filers-on-4-47
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -525,7 +525,7 @@ metadata:
   name: invalid-s3-port-metrics
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs
@@ -552,7 +552,7 @@ metadata:
   name: invalid-tls-require-ingress
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   parameters:
     tls:
       mode: requireTLS
@@ -586,7 +586,7 @@ metadata:
   name: invalid-tls-issuer-unused
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   parameters:
     tls:
       certificateSecretName: my-s3-tls
@@ -618,7 +618,7 @@ metadata:
   name: invalid-tls-legacy-https
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   topology:
     type: standalone
   components:

@@ -46,7 +46,7 @@ flowchart LR
 ```
 
 The provider watches `Instance` resources whose `spec.providerRef.name` is
-`provider-seaweedfs`, and reports workload health back onto `Instance.status`. It never
+`seaweedfs`, and reports workload health back onto `Instance.status`. It never
 manages pods directly — all lifecycle work is delegated to the operator.
 
 ## Compatibility
@@ -173,7 +173,7 @@ Uninstalling the chart does **not** delete running `Instance` resources or their
 Verify that the provider registered itself:
 
 ```bash
-kubectl get providers.core.openeverest.io provider-seaweedfs
+kubectl get providers.core.openeverest.io seaweedfs
 ```
 
 Create an instance:
@@ -185,7 +185,7 @@ metadata:
   name: seaweedfs-standalone
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   components:
     master:
       type: seaweedfs

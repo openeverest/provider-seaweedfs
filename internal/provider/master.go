@@ -53,7 +53,7 @@ func validateMaster(comp corev1alpha1.ComponentSpec, present bool) error {
 
 // masterConfigChecksumAnnotation rolls the master pods when master.toml
 // changes: `weed master` reads it only at startup.
-const masterConfigChecksumAnnotation = "seaweedfs.openeverest.io/master-config-checksum"
+const masterConfigChecksumAnnotation = "seaweedfs.providers.openeverest.io/master-config-checksum"
 
 // volumeGrowthConfig renders the master.toml that sets how many logical
 // volumes the master grows at once for one-, two- and three-copy placements.

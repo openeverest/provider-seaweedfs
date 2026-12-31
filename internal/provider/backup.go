@@ -69,7 +69,7 @@ const seaweedBackupCronMax = 120
 
 const seaweedBackupScheduleMax = 32
 
-const mirroredFromLabel = "seaweedfs.openeverest.io/mirrored-from"
+const mirroredFromLabel = "seaweedfs.providers.openeverest.io/mirrored-from"
 const mirroredFromSeaweedBackup = "SeaweedBackup"
 
 // backupClassName is the BackupClass this provider ships.

@@ -5,7 +5,7 @@ metadata:
   name: example
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   topology:
     type: standalone
   components:

@@ -4,7 +4,7 @@ metadata:
   name: e2e-seaweedfs
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   topology:
     type: standalone
     # 000 keeps each volume on one server, so a 2 -> 1 scale-down has a

@@ -18,7 +18,7 @@ spec:
 apiVersion: core.openeverest.io/v1alpha1
 kind: Provider
 metadata:
-  name: provider-seaweedfs
+  name: seaweedfs
 ---
 # The chart ships a ClusterInstancePreset per topology.
 apiVersion: core.openeverest.io/v1alpha1
@@ -27,6 +27,6 @@ metadata:
   name: seaweedfs-standalone
 spec:
   providerRef:
-    name: provider-seaweedfs
+    name: seaweedfs
   topology:
     type: standalone

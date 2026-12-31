@@ -106,7 +106,7 @@ watches `SeaweedBackup` and mirrors objects that carry the operator label
 `SyncBackup`). Each mirrored OpenEverest `Backup` reuses the `SeaweedBackup`
 name, sets `spec.scheduleName` from that label, forces
 `deletionPolicy: Retain`, and stamps
-`seaweedfs.openeverest.io/mirrored-from=SeaweedBackup` so orphans can be
+`seaweedfs.providers.openeverest.io/mirrored-from=SeaweedBackup` so orphans can be
 recognized before the first observation.
 
 `SyncBackup` for `spec.scheduleName` backups is observe-only: it does not create

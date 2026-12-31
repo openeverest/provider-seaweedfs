@@ -18,7 +18,7 @@ spec:
 apiVersion: core.openeverest.io/v1alpha1
 kind: Provider
 metadata:
-  name: provider-seaweedfs
+  name: seaweedfs
 ---
 apiVersion: backup.openeverest.io/v1alpha1
 kind: BackupClass
@@ -31,5 +31,5 @@ spec:
         - AccessKey
   providerManaged:
     providerRef:
-      name: provider-seaweedfs
+      name: seaweedfs
     supportsPITR: false
